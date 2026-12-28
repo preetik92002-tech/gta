@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { scene } from '../core/scene.js';
 import { blocked, LIM } from '../world/campus.js';
+import { animGLB } from './loaders.js';
 
 export const SKINS=[0xf1c9a5,0xd9a47c,0xb97d56,0x8d5a3b,0x6b4328],HAIRS=[0x0d0d0d,0x1b1209,0x2c1a0e,0x3a2a1a],PANTS=[0x2a3f7a,0x1c1c24,0x4a4a52,0x5c4630,0x23406b];
 export const pick=a=>a[Math.floor(Math.random()*a.length)];

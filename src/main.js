@@ -10,7 +10,7 @@ import { inHall, inLight, sway, d2, blocked, LIM, camClip } from './world/campus
 import { animP, mvp } from './characters/person.js';
 import { player, car, C, file, beacon, guards, peds, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
 import { tintGuard, seated, initModels } from './characters/loaders.js';
-import { lamp, knife, pickups, fxList, hurt, initGameplay } from './gameplay/gameplay.js';
+import { lamp, knife, pickups, fxList, hurt, losBlocked, initGameplay } from './gameplay/gameplay.js';
 import { cup, initCafes } from './ui/cafes.js';
 import { pinMeshes, drawBigMap, initBigMap } from './ui/bigmap.js';
 import { say, banner, addWanted, initControls } from './ui/controls.js';

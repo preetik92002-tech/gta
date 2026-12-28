@@ -1,4 +1,5 @@
 // Speech-synced cinematic intro engine with damped camera glide and reveal slow-down.
+import * as THREE from 'three';
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { cam, r } from '../core/scene.js';
