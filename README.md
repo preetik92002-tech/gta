@@ -26,8 +26,8 @@ A browser-based 3D parody open-world campus game built with **Three.js**, **Web 
 ### Steps
 1. **Clone the repository:**
    ```bash
-   git clone <YOUR_REPO_URL>
-   cd <YOUR_REPO_FOLDER>
+   git clone https://github.com/mradul-grit/iit_bhauti.git
+   cd iit_bhauti
    ```
 2. **Start the local web server:**
    ```bash
