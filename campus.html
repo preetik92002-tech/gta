@@ -227,10 +227,20 @@ function sfx(k){if(!AU.ctx)return;const t=AU.ctx.currentTime+.01;
  if(k=='pop')tone('sine',880,t,.003,.12,.25,0,1400)}
 function auSetVol(v,sec){if(!AU.ctx)return;const g=AU.m.gain,t=AU.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v,t+sec)}
 addEventListener('keydown',e=>{if(e.code=='KeyN'&&AU.ctx&&!introOn){musicOn=!musicOn;auSetVol(musicOn?.15:0,.3)}});
-// ----- Hinglish voice-over (browser speech; uses a Hindi voice if installed) -----
-let VOICE=null,VOHI=false;
-function pickVoice(){if(!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/hi[-_]IN/i.test(v.lang))||null;VOHI=!!VOICE;if(!VOICE)VOICE=vs.find(v=>/en[-_]IN/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
-function speak(sh){if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(VOHI?sh.vo:sh.sub);if(VOICE){u.voice=VOICE;u.lang=VOICE.lang}else u.lang='hi-IN';u.rate=1.03;u.pitch=.85;speechSynthesis.speak(u)}
+// ----- Hindi voice-over -----
+const MALE_HINDI_VOICE=/\b(?:male|hemant|madhur|ravi|rahul|amit|arjun|rohit|vijay|anil|kunal|manish|aditya)\b|(?:wavenet|neural)[-_ ]?[bc]\b/i;
+let VOICE=null,VOICE_LOCKED=false,VOICE_WARNING_SHOWN=false;
+function pickVoice(){if(!('speechSynthesis' in window)||VOICE_LOCKED)return;const vs=speechSynthesis.getVoices(),indian=vs.filter(v=>/^hi[-_]IN$/i.test(v.lang)),hindi=vs.filter(v=>/^hi(?:[-_]|$)/i.test(v.lang));VOICE=indian.concat(hindi.filter(v=>!indian.includes(v))).find(v=>v.gender==='male'||MALE_HINDI_VOICE.test(v.name))||null}
+function lockVoice(){if(VOICE_LOCKED)return;pickVoice();VOICE_LOCKED=true;if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=null}
+function speak(sh){
+ if(!('speechSynthesis' in window)){cin.voiceDone=true;return}
+ lockVoice();
+ if(!VOICE){cin.voiceDone=true;if(!VOICE_WARNING_SHOWN){VOICE_WARNING_SHOWN=true;console.warn('No Hindi male speech voice is installed.');say('इस डिवाइस में हिंदी पुरुष आवाज़ उपलब्ध नहीं है।',500)}return}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(sh.vo),shot=cin.shot;u.voice=VOICE;u.lang='hi-IN';u.rate=.95;u.pitch=1;cin.voiceDone=false;
+ u.onend=()=>{if(cin.shot===shot)cin.voiceDone=true};
+ u.onerror=e=>{if(cin.shot===shot){cin.voiceDone=true;if(e.error!=='canceled'&&e.error!=='interrupted'){console.warn('Hindi intro speech failed:',e.error);say('हिंदी आवाज़ चल नहीं पाई।',400)}}};
+ speechSynthesis.speak(u)}
 // ----- shots -----
 const SHOTS=[
  {d:7,fx:'braam',from:[-130,115,170],to:[-35,72,70],lf:[0,0,-70],lt:[0,12,-85],e:0,card:['IIT BHAUTI','PLACEMENT KA SAPNA, ATTENDANCE KA DARD',5],
@@ -253,7 +263,7 @@ const SHOTS=[
   vo:"ये है चिंटू। बासठ परसेंट अटेंडेंस, ज़ीरो परसेंट प्लान। आज उसका दिन बदलने वाला है।"},
  {d:4,type:'title',e:3,fx:'braam',card:['MISSION 01','THE DOCUMENT HEIST',3.5],
   sub:"Chal bhai, kaand karte hain.",vo:"चल भाई, कांड करते हैं।"}];
-const cin={t0:0,shot:-1,cardUntil:0,t:0};
+const cin={t0:0,shot:-1,cardUntil:0,t:0,shotStart:0,voiceDone:true};
 const lerp3=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
 const LOCS=[['01 // THE CAMPUS','IIT BHAUTI  |  KANPUR, UTTAR PRADESH (PARODY)'],['02 // MAIN GATE','ID CARD CHECK: PENDING'],['03 // THE AVENUE','8:45 AM  |  LECTURE STARTS IN 15 MIN'],['04 // ADMIN TOWER',"DIRECTOR'S OFFICE  |  RESTRICTED"],['05 // CANTEEN','SAMOSA SUPPLY: STABLE'],['06 // THE PLAYER','ENROLLED. SORT OF.'],['07 // CHAPTER ONE','THE DOCUMENT HEIST']];
 function flash(){const f=$('flash');f.style.transition='none';f.style.opacity=.7;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0})}
@@ -262,7 +272,7 @@ function pop(txt){sfx('pop');const d=document.createElement('div');d.className='
 function placeNear(p,cx,cz,rx,rz){let x,z,n=0;do{x=cx+(Math.random()-.5)*2*rx;z=cz+(Math.random()-.5)*2*rz;n++}while((blocked(x,z,2)||inHall(x,z,3))&&n<30);p.m.position.set(x,0,z);p.tx=x;p.tz=z}
 function newShot(sh,idx,t){
  AU.energy=sh.e;if(sh.fx)sfx(sh.fx);if(idx>0){wipe();setTimeout(flash,120);sfx('glitch')}
- $('sub').innerHTML=sh.sub.split(' ').map((w,i)=>'<span class="w" style="animation-delay:'+(i*.1)+'s">'+w+'&nbsp;</span>').join('');speak(sh);
+ $('sub').innerHTML=sh.vo.split(' ').map((w,i)=>'<span class="w" style="animation-delay:'+(i*.1)+'s">'+w+'&nbsp;</span>').join('');speak(sh);
  const lt=$('lt');lt.classList.remove('on');setTimeout(()=>{$('ltT').innerHTML='<b></b>'+LOCS[idx][0];$('ltS').textContent=LOCS[idx][1];lt.classList.add('on')},350);
  const ag=$('agent');ag.querySelectorAll('b[data-w]').forEach(b=>{b.style.width=sh.type=='char'?b.dataset.w+'%':'0'});ag.classList.toggle('on',sh.type=='char');
  if(sh.card){const ct=$('cardT');letters(ct,sh.card[0],0);$('cardS').textContent=sh.card[1];const cd=$('card');cd.classList.remove('play');void cd.offsetWidth;cd.classList.add('play');cd.style.opacity=1;cin.cardUntil=t+sh.card[2]}
@@ -272,11 +282,11 @@ function newShot(sh,idx,t){
  player.userData.force=sh.type=='char'?'wave':null;if(sh.type=='title')player.rotation.y=Math.PI}
 function cinFrame(){
  if(introPhase=='wait'){const a=performance.now()/1000*.045;cam.fov=50;cam.updateProjectionMatrix();cam.position.set(Math.sin(a)*120,38+Math.sin(a*2)*6,-60+Math.cos(a)*140);cam.lookAt(0,6,-75);return}
- const t=(performance.now()-cin.t0)/1000;let acc=0,idx=-1,u=0;
- for(let i=0;i<SHOTS.length;i++){if(t<acc+SHOTS[i].d){idx=i;u=(t-acc)/SHOTS[i].d;break}acc+=SHOTS[i].d}
- if(idx<0){endIntro();return}
- const sh=SHOTS[idx];if(idx!=cin.shot){cin.shot=idx;newShot(sh,idx,t)}
- const e=u*u*(3-2*u),tt=t-acc;let p,l,fov=58+(1-u)*7;
+ const t=(performance.now()-cin.t0)/1000;
+ if(cin.shot<0){cin.shot=0;cin.shotStart=t;newShot(SHOTS[0],0,t)}
+ let idx=cin.shot,sh=SHOTS[idx],tt=t-cin.shotStart;
+ if(tt>=sh.d&&cin.voiceDone){idx++;if(idx>=SHOTS.length){endIntro();return}cin.shot=idx;cin.shotStart=t;tt=0;sh=SHOTS[idx];newShot(sh,idx,t)}
+ const u=Math.min(tt/sh.d,1),e=u*u*(3-2*u);let p,l,fov=58+(1-u)*7;
  if(sh.type=='char'){const an=.15+u*.9;p=[Math.sin(an)*5.2,1.45+u*.25,12+Math.cos(an)*5.2];l=[0,1.4,12];fov=36+u*6;player.rotation.y=0;const li=player.userData.limbs;li.armR.rotation.x=-2.6+Math.sin(t*9)*.22;li.elbR.rotation.x=-.5-Math.sin(t*9)*.35;if(tt>3&&!sh._h){sh._h=1;sfx('thump')}}
  else if(sh.type=='title'){p=lerp3([0,2,18],[0,2.8,14.5],e);l=[0,6,-60];fov=72-u*14}
  else{p=lerp3(sh.from,sh.to,e);l=lerp3(sh.lf,sh.lt,e)}
@@ -288,7 +298,7 @@ function cinFrame(){
  if(cin.cardUntil&&t>cin.cardUntil){$('card').style.opacity=0;cin.cardUntil=0}}
 function startCin(skip){if(introPhase!='wait')return;auInit();auSetVol(.4,.1);pickVoice();if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=pickVoice;
  introPhase='play';if(skip===true){endIntro();return}
- $('start').style.display='none';document.body.classList.add('cin');cin.t0=performance.now()}
+ $('start').style.display='none';document.body.classList.add('cin');cin.t0=performance.now();cin.shot=-1;cin.voiceDone=true}
 function introKey(){if(introPhase=='wait')startCin(false);else if(introPhase=='play')endIntro()}
 const letters=(el,txt,d0)=>{el.innerHTML=[...txt].map((ch,i)=>'<span class="ch" style="animation-delay:'+(d0+i*.07)+'s,'+(d0+i*.2)+'s">'+ch+'</span>').join('')};
 letters($('h1a'),'IIT',.1);letters($('h1b'),'BHAUTI',.35);
@@ -300,7 +310,7 @@ $('pSel').onclick=()=>{playerKind=playerKind=='soldier'?'michelle':'soldier';con
  s+='<polygon id="hxv" points="'+S.map((q,i)=>pt(i,70*q[1]).join(',')).join(' ')+'"/>';$('hex').innerHTML=s}
 $('mSel').onclick=()=>{hunterStart=!hunterStart;$('mSel').textContent=hunterStart?'MODE: HUNTER ASSASSIN (STEALTH)':'MODE: OPEN WORLD'};
 $('startBtn').onclick=()=>startCin(false);$('skipStart').onclick=()=>startCin(true);$('skipBtn').onclick=()=>endIntro();
-function endIntro(){if(!introOn)return;introOn=false;introPhase='done';try{speechSynthesis.cancel()}catch(e){}
+function endIntro(){if(!introOn)return;introOn=false;introPhase='done';if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=null;try{speechSynthesis.cancel()}catch(e){}}
  AU.energy=1;auSetVol(.22,2);['start','sub','card','flash','popWrap','lt','agent','wipe'].forEach(id=>{$(id).style.display='none'});document.body.classList.remove('cin','pre');
  cam.fov=60;cam.updateProjectionMatrix();player.userData.force=null;player.rotation.y=0;{const li=player.userData.limbs;li.armR.rotation.x=0;li.elbR.rotation.x=0}yaw=0;pitch=.35;
  say('Mission 01: Gate se andar jao, Admin Tower ke andar Director ke office se peeli file uthao, aur Canteen ke andar hari beam me do. Guards se bachna!',800);if(hunterStart)setMode(true)}
