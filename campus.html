@@ -244,25 +244,19 @@ function speak(sh){
 // ----- shots -----
 const SHOTS=[
  {d:7,fx:'braam',from:[-130,115,170],to:[-35,72,70],lf:[0,0,-70],lt:[0,12,-85],e:0,card:['IIT BHAUTI','PLACEMENT KA SAPNA, ATTENDANCE KA DARD',5],
-  sub:"Welcome to IIT BHAUTI bhai. Yahan sapne bade hain, attendance chhoti hai, aur placement Bhagwan bharose.",
-  vo:"वेलकम टू आईआईटी भौती, भाई। यहाँ सपने बड़े हैं, अटेंडेंस छोटी है, और प्लेसमेंट भगवान भरोसे।"},
+  vo:"आईआईटी भौती में स्वागत है, भाई! यहाँ सपने ऊँचे हैं, हाज़िरी नीचे, और नौकरी की उम्मीद भगवान भरोसे।"},
  {d:6,from:[-14,1.8,34],to:[8,3.5,18],lf:[0,5,0],lt:[0,9,-10],e:0,fx:'boom',pops:[[3,'ID CARD? GHAR PE BHOOL AAYE 😭']],
-  sub:"Ye hai main gate. Andar jaane ke liye ID card chahiye. Bahar rehne ke liye bahana.",
-  vo:"ये है मेन गेट। अंदर जाने के लिए आईडी कार्ड चाहिए। बाहर रहने के लिए बहाना।"},
+  vo:"ये है मुख्य द्वार। अंदर जाने के लिए पहचान-पत्र चाहिए; बाहर रुकने के लिए बस एक बहाना।"},
  {d:9,from:[0,3,0],to:[0,9,-52],lf:[0,6,-60],lt:[0,10,-100],e:1,fx:'whoosh',pops:[[2,'ATTENDANCE: 62% 📉'],[5,'ASSIGNMENT DEADLINE: KAL 🔥'],[7.3,'PLACEMENT: BHAGWAN BHAROSE 🙏']],run:true,
-  sub:"Subah lecture, dopahar assignment, shaam ko placement ki tension... aur raat ko ek hi sawaal: attendance kitni hai?",
-  vo:"सुबह लेक्चर, दोपहर असाइनमेंट, शाम को प्लेसमेंट की टेंशन... और रात को एक ही सवाल: भाई, अटेंडेंस कितनी है?"},
+  vo:"सुबह कक्षा, दोपहर काम, शाम को नौकरी की चिंता... और रात का सबसे बड़ा सवाल: भाई, हाज़िरी कितनी हुई?"},
  {d:10,from:[-40,10,-62],to:[22,16,-78],lf:[0,14,-105],lt:[0,16,-105],e:2,fx:'stinger',pops:[[3,'ADMIN TOWER 🏢'],[6,'DIRECTOR SAHAB: ON DUTY 😈']],
-  sub:"Wo dekho, Admin Tower. Yahan Director sahab baithte hain. Aur yahin rakhi hai wo file jo hamari attendance bacha sakti hai.",
-  vo:"वो देखो, एडमिन टावर। यहाँ डायरेक्टर साहब बैठते हैं। और यहीं रखी है वो फाइल, जो हमारी अटेंडेंस बचा सकती है।"},
+  vo:"वो देखो, प्रशासन भवन। निदेशक साहब यहीं बैठते हैं। और उसी दफ़्तर में है वो फ़ाइल, जो हमारी हाज़िरी बचा सकती है।"},
  {d:6,from:[112,6,-18],to:[138,4,-24],lf:[155,3,-41],lt:[155,3,-41],e:2,fx:'scratch',pops:[[2,'SAMOSA: ₹15 🔥'],[4,'POLITICS: FREE 😂']],crowd:[150,-30],
-  sub:"Aur wo hai canteen. Yahan samose bhi milte hain aur politics bhi.",
-  vo:"और वो है कैंटीन। यहाँ समोसे भी मिलते हैं और पॉलिटिक्स भी।"},
+  vo:"और वो रहा भोजनालय। यहाँ समोसे भी मिलते हैं और राजनीति भी—दोनों गरमा-गरम!"},
  {d:8,type:'char',e:3,fx:'boom',card:['CHINTU','62% ATTENDANCE  •  0% PLAN',6],pops:[[4,'MAIN CHARACTER 😎']],
-  sub:"Ye hai Chintu. Bassath percent attendance, zero percent plan. Aaj uska din badalne wala hai.",
-  vo:"ये है चिंटू। बासठ परसेंट अटेंडेंस, ज़ीरो परसेंट प्लान। आज उसका दिन बदलने वाला है।"},
+  vo:"ये है चिंटू। बासठ फ़ीसदी हाज़िरी, योजना शून्य। आज इसकी किस्मत पलटने वाली है!"},
  {d:4,type:'title',e:3,fx:'braam',card:['MISSION 01','THE DOCUMENT HEIST',3.5],
-  sub:"Chal bhai, kaand karte hain.",vo:"चल भाई, कांड करते हैं।"}];
+  vo:"चल भाई, अब कांड शुरू करते हैं!"}];
 const cin={t0:0,shot:-1,cardUntil:0,t:0,shotStart:0,voiceDone:true};
 const lerp3=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
 const LOCS=[['01 // THE CAMPUS','IIT BHAUTI  |  KANPUR, UTTAR PRADESH (PARODY)'],['02 // MAIN GATE','ID CARD CHECK: PENDING'],['03 // THE AVENUE','8:45 AM  |  LECTURE STARTS IN 15 MIN'],['04 // ADMIN TOWER',"DIRECTOR'S OFFICE  |  RESTRICTED"],['05 // CANTEEN','SAMOSA SUPPLY: STABLE'],['06 // THE PLAYER','ENROLLED. SORT OF.'],['07 // CHAPTER ONE','THE DOCUMENT HEIST']];
