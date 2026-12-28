@@ -230,32 +230,39 @@ addEventListener('keydown',e=>{if(e.code=='KeyN'&&AU.ctx&&!introOn){musicOn=!mus
 // ----- Hindi voice-over -----
 const MALE_HINDI_VOICE=/\b(?:male|hemant|madhur|ravi|rahul|amit|arjun|rohit|vijay|anil|kunal|manish|aditya)\b|(?:wavenet|neural)[-_ ]?[bc]\b/i;
 let VOICE=null,VOICE_LOCKED=false,VOICE_WARNING_SHOWN=false;
-function pickVoice(){if(!('speechSynthesis' in window)||VOICE_LOCKED)return;const vs=speechSynthesis.getVoices(),indian=vs.filter(v=>/^hi[-_]IN$/i.test(v.lang)),hindi=vs.filter(v=>/^hi(?:[-_]|$)/i.test(v.lang));VOICE=indian.concat(hindi.filter(v=>!indian.includes(v))).find(v=>v.gender==='male'||MALE_HINDI_VOICE.test(v.name))||null}
+function pickVoice(){if(!('speechSynthesis' in window)||VOICE_LOCKED)return;const vs=speechSynthesis.getVoices(),indian=vs.filter(v=>/^hi[-_]IN$/i.test(v.lang)),hindi=vs.filter(v=>/^hi(?:[-_]|$)/i.test(v.lang)),preferred=indian.concat(hindi.filter(v=>!indian.includes(v)));VOICE=preferred.find(v=>v.gender==='male'||MALE_HINDI_VOICE.test(v.name))||preferred[0]||null}
 function lockVoice(){if(VOICE_LOCKED)return;pickVoice();VOICE_LOCKED=true;if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=null}
 function speak(sh){
  if(!('speechSynthesis' in window)){cin.voiceDone=true;return}
  lockVoice();
- if(!VOICE){cin.voiceDone=true;if(!VOICE_WARNING_SHOWN){VOICE_WARNING_SHOWN=true;console.warn('No Hindi male speech voice is installed.');say('इस डिवाइस में हिंदी पुरुष आवाज़ उपलब्ध नहीं है।',500)}return}
+ if(!VOICE&&!VOICE_WARNING_SHOWN){VOICE_WARNING_SHOWN=true;console.warn('No Hindi speech voice is installed; using the device default voice.');say('हिंदी आवाज़ उपलब्ध नहीं है; डिवाइस की आवाज़ इस्तेमाल होगी।',500)}
  speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(sh.vo),shot=cin.shot;u.voice=VOICE;u.lang='hi-IN';u.rate=.95;u.pitch=1;cin.voiceDone=false;
+ const u=new SpeechSynthesisUtterance(sh.vo),shot=cin.shot;if(VOICE)u.voice=VOICE;u.lang='hi-IN';u.rate=.95;u.pitch=1;cin.voiceDone=false;
  u.onend=()=>{if(cin.shot===shot)cin.voiceDone=true};
  u.onerror=e=>{if(cin.shot===shot){cin.voiceDone=true;if(e.error!=='canceled'&&e.error!=='interrupted'){console.warn('Hindi intro speech failed:',e.error);say('हिंदी आवाज़ चल नहीं पाई।',400)}}};
  speechSynthesis.speak(u)}
 // ----- shots -----
 const SHOTS=[
  {d:7,fx:'braam',from:[-130,115,170],to:[-35,72,70],lf:[0,0,-70],lt:[0,12,-85],e:0,card:['IIT BHAUTI','PLACEMENT KA SAPNA, ATTENDANCE KA DARD',5],
+  sub:"IIT BHAUTI mein swagat hai, bhai! Yahan sapne unche hain, haazri kam, aur naukri ki umeed Bhagwan bharose.",
   vo:"आईआईटी भौती में स्वागत है, भाई! यहाँ सपने ऊँचे हैं, हाज़िरी नीचे, और नौकरी की उम्मीद भगवान भरोसे।"},
  {d:6,from:[-14,1.8,34],to:[8,3.5,18],lf:[0,5,0],lt:[0,9,-10],e:0,fx:'boom',pops:[[3,'ID CARD? GHAR PE BHOOL AAYE 😭']],
+  sub:"Ye hai mukhya dwar. Andar jaane ke liye pehchaan-patra chahiye; bahar rukne ke liye bas ek bahaana.",
   vo:"ये है मुख्य द्वार। अंदर जाने के लिए पहचान-पत्र चाहिए; बाहर रुकने के लिए बस एक बहाना।"},
  {d:9,from:[0,3,0],to:[0,9,-52],lf:[0,6,-60],lt:[0,10,-100],e:1,fx:'whoosh',pops:[[2,'ATTENDANCE: 62% 📉'],[5,'ASSIGNMENT DEADLINE: KAL 🔥'],[7.3,'PLACEMENT: BHAGWAN BHAROSE 🙏']],run:true,
+  sub:"Subah kaksha, dopahar kaam, shaam ko naukri ki chinta... aur raat ka sabse bada sawaal: bhai, haazri kitni hui?",
   vo:"सुबह कक्षा, दोपहर काम, शाम को नौकरी की चिंता... और रात का सबसे बड़ा सवाल: भाई, हाज़िरी कितनी हुई?"},
  {d:10,from:[-40,10,-62],to:[22,16,-78],lf:[0,14,-105],lt:[0,16,-105],e:2,fx:'stinger',pops:[[3,'ADMIN TOWER 🏢'],[6,'DIRECTOR SAHAB: ON DUTY 😈']],
+  sub:"Woh dekho, prashasan bhavan. Nideshak sahab yahin baithte hain. Aur usi daftar mein hai woh file, jo hamari haazri bacha sakti hai.",
   vo:"वो देखो, प्रशासन भवन। निदेशक साहब यहीं बैठते हैं। और उसी दफ़्तर में है वो फ़ाइल, जो हमारी हाज़िरी बचा सकती है।"},
  {d:6,from:[112,6,-18],to:[138,4,-24],lf:[155,3,-41],lt:[155,3,-41],e:2,fx:'scratch',pops:[[2,'SAMOSA: ₹15 🔥'],[4,'POLITICS: FREE 😂']],crowd:[150,-30],
+  sub:"Aur woh raha canteen! Yahan samose bhi milte hain aur politics bhi—dono garma-garam!",
   vo:"और वो रहा भोजनालय। यहाँ समोसे भी मिलते हैं और राजनीति भी—दोनों गरमा-गरम!"},
  {d:8,type:'char',e:3,fx:'boom',card:['CHINTU','62% ATTENDANCE  •  0% PLAN',6],pops:[[4,'MAIN CHARACTER 😎']],
+  sub:"Ye hai Chintu. 62% attendance, plan zero. Aaj iski kismat palatne wali hai!",
   vo:"ये है चिंटू। बासठ फ़ीसदी हाज़िरी, योजना शून्य। आज इसकी किस्मत पलटने वाली है!"},
  {d:4,type:'title',e:3,fx:'braam',card:['MISSION 01','THE DOCUMENT HEIST',3.5],
+  sub:"Chal bhai, ab kaand shuru karte hain!",
   vo:"चल भाई, अब कांड शुरू करते हैं!"}];
 const cin={t0:0,shot:-1,cardUntil:0,t:0,shotStart:0,voiceDone:true};
 const lerp3=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
@@ -266,7 +273,7 @@ function pop(txt){sfx('pop');const d=document.createElement('div');d.className='
 function placeNear(p,cx,cz,rx,rz){let x,z,n=0;do{x=cx+(Math.random()-.5)*2*rx;z=cz+(Math.random()-.5)*2*rz;n++}while((blocked(x,z,2)||inHall(x,z,3))&&n<30);p.m.position.set(x,0,z);p.tx=x;p.tz=z}
 function newShot(sh,idx,t){
  AU.energy=sh.e;if(sh.fx)sfx(sh.fx);if(idx>0){wipe();setTimeout(flash,120);sfx('glitch')}
- $('sub').innerHTML=sh.vo.split(' ').map((w,i)=>'<span class="w" style="animation-delay:'+(i*.1)+'s">'+w+'&nbsp;</span>').join('');speak(sh);
+ $('sub').innerHTML=sh.sub.split(' ').map((w,i)=>'<span class="w" style="animation-delay:'+(i*.1)+'s">'+w+'&nbsp;</span>').join('');speak(sh);
  const lt=$('lt');lt.classList.remove('on');setTimeout(()=>{$('ltT').innerHTML='<b></b>'+LOCS[idx][0];$('ltS').textContent=LOCS[idx][1];lt.classList.add('on')},350);
  const ag=$('agent');ag.querySelectorAll('b[data-w]').forEach(b=>{b.style.width=sh.type=='char'?b.dataset.w+'%':'0'});ag.classList.toggle('on',sh.type=='char');
  if(sh.card){const ct=$('cardT');letters(ct,sh.card[0],0);$('cardS').textContent=sh.card[1];const cd=$('card');cd.classList.remove('play');void cd.offsetWidth;cd.classList.add('play');cd.style.opacity=1;cin.cardUntil=t+sh.card[2]}
