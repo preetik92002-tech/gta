@@ -18,4 +18,5 @@ function renderMenu(){const m=$('menu');m.style.display='block';m.innerHTML='<h3
 export function openMenu(c){S.menuOpen=true;S.cafeCur=c;try{document.exitPointerLock()}catch(e){}renderMenu()}
 export function closeMenu(){S.menuOpen=false;$('menu').style.display='none'}
 export function order(i){const it=S.cafeCur&&S.cafeCur.items[i];if(!it)return;if(S.money<it.p){say('Paise kam hain, bhai!',100);return}S.money-=it.p;const f=FOOD[it.t];S.hp=Math.min(100,S.hp+(f.hp||0));if(f.boost)S.boostT=f.boost;if(f.chai&&S.healItems<5)S.healItems++;S.st=100;S.eatT=150;sfx('sip');say(f.say,140);renderMenu()}
-export const cup=new THREE.Group();{cup.add(new THREE.Mesh(new THREE.CylinderGeometry(.07,.055,.16,10),new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.5})),new THREE.Mesh(new THREE.CylinderGeometry(.062,.062,.02,10),new THREE.MeshStandardMaterial({color:0x6b3a1a})));cup.children[1].position.y=.07;cup.position.set(.22,1.0,.3);cup.visible=false;player.add(cup)}
+export const cup=new THREE.Group();{cup.add(new THREE.Mesh(new THREE.CylinderGeometry(.07,.055,.16,10),new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.5})),new THREE.Mesh(new THREE.CylinderGeometry(.062,.062,.02,10),new THREE.MeshStandardMaterial({color:0x6b3a1a})));cup.children[1].position.y=.07;cup.position.set(.22,1.0,.3);cup.visible=false}
+export function initCafes(){player.add(cup)}
