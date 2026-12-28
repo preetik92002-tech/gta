@@ -1,0 +1,150 @@
+// Performance-optimized static film grain, cached offscreen minimap, and dirty-checked HUD.
+import { $ } from '../core/dom.js';
+import { S } from '../core/state.js';
+import { mapRects, d2 } from '../world/campus.js';
+import { player, car, C, file, beacon, guards, peds } from '../characters/entities.js';
+import { nearCafe } from './cafes.js';
+
+const mini = $('mini').getContext('2d');
+
+// ---------- performance helpers: static film grain + cached minimap + dirty-checked HUD ----------
+const grainEl = $('grain');
+const gctx = grainEl.getContext('2d');
+{
+  // Generate the film-grain noise buffer ONCE instead of 14,400 Math.random() calls every 2 frames
+  const gimg = gctx.createImageData(160, 90);
+  const d = gimg.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.random() * 255;
+    d[i] = d[i + 1] = d[i + 2] = v;
+    d[i + 3] = 255;
+  }
+  gctx.putImageData(gimg, 0, 0);
+}
+
+
+export function grainStep() {
+  // Flip the pre-rendered grain texture on the GPU compositor (zero CPU pixel loop or texture upload)
+  S.grainFlip = (S.grainFlip + 1) & 3;
+  grainEl.style.transform = 'scale(' + (S.grainFlip & 1 ? -1 : 1) + ',' + (S.grainFlip & 2 ? -1 : 1) + ')';
+}
+
+// Pre-render the static campus map rects onto an offscreen canvas ONCE (instead of looping every frame)
+const MINI_R = 320;
+const MINI_SPAN = MINI_R * 2;
+const miniBg = document.createElement('canvas');
+miniBg.width = MINI_SPAN;
+miniBg.height = MINI_SPAN;
+const miniBgCtx = miniBg.getContext('2d');
+
+function ensureMiniBg() {
+  if (S.miniBgCount === mapRects.length) return;
+  S.miniBgCount = mapRects.length;
+  miniBgCtx.fillStyle = '#7d8450';
+  miniBgCtx.fillRect(0, 0, MINI_SPAN, MINI_SPAN);
+  mapRects.forEach(q => {
+    miniBgCtx.save();
+    miniBgCtx.translate(MINI_R + q.x, MINI_R + q.z);
+    miniBgCtx.rotate(-q.rot);
+    miniBgCtx.fillStyle = '#' + q.col.toString(16).padStart(6, '0');
+    miniBgCtx.fillRect(-q.w / 2, -q.d / 2, q.w, q.d);
+    miniBgCtx.restore();
+  });
+}
+
+// Cached HUD state so we only touch the DOM when values actually change
+const hudCache = { stars: '', hp: '', st: '', info: '', nextInfoT: 0 };
+export function updateHud(nowMs) {
+  const starCount = Math.ceil(S.wanted);
+  const starsTxt = '★'.repeat(starCount) + '☆'.repeat(5 - starCount);
+  if (starsTxt !== hudCache.stars) {
+    hudCache.stars = starsTxt;
+    $('stars').textContent = starsTxt;
+  }
+  if (starCount > S.lastStars) {
+    const sEl = $('stars');
+    sEl.classList.remove('pulse');
+    void sEl.offsetWidth;
+    sEl.classList.add('pulse');
+  }
+  S.lastStars = starCount;
+
+  const hpPct = Math.round(Math.max(0, S.hp)) + '%';
+  if (hpPct !== hudCache.hp) { hudCache.hp = hpPct; $('hpb').style.width = hpPct; }
+  const stPct = Math.round(Math.max(0, S.st)) + '%';
+  if (stPct !== hudCache.st) { hudCache.st = stPct; $('stb').style.width = stPct; }
+
+  // Rebuild HUD text at most ~10 Hz and only when the string actually changes
+  if (nowMs < hudCache.nextInfoT) return;
+  hudCache.nextInfoT = nowMs + 100;
+  const hh = Math.floor(S.gtime), mm = Math.floor((S.gtime % 1) * 60);
+  const cf = nearCafe();
+  const nextInfo =
+    'HP ' + Math.max(0, S.hp | 0) +
+    ' | Stamina ' + (S.st | 0) +
+    ' | Chai x' + S.healItems + (S.immune > 0 ? ' IMMUNE' : '') +
+    ' | Rs.' + S.money +
+    ' | ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + '<br>' +
+    (C.inCar ? 'Speed ' + Math.abs(C.v * 180 | 0) + ' km/h<br>' : '') +
+    (S.hunter
+      ? 'HUNTER: sab guards ko F se khatam karo (' + guards.filter(q => q.down == 0).length + ' bache) | Alert ' +
+        Math.round(Math.min(1, Math.max(0, ...guards.map(q => q.alert))) * 100) + '%'
+      : 'Objective: ' + (S.doc
+          ? 'Canteen ke andar hari beam me file do - E'
+          : 'Admin Tower ke andar Director office se peeli file uthao - E')) +
+    (!C.inCar && d2(player.position, car.position) < 5 ? '<br>[E] Gaadi me baitho' : '') +
+    (S.pins.length ? '<br>PIN: ' + Math.round(Math.min(...pins.map(p => Math.hypot(p.x - player.position.x, p.z - player.position.z)))) + ' m' : '') +
+    (cf ? '<br>[E] Order at ' + cf.name : '') +
+    (S.boostT > 0 ? '<br>ENERGY BOOST' : '') +
+    '<br>View: ' + (S.viewFPP ? 'FPP' : 'TPP') + ' (V)';
+  if (nextInfo !== hudCache.info) {
+    hudCache.info = nextInfo;
+    $('info').innerHTML = nextInfo;
+  }
+}
+
+export function drawMinimap() {
+  ensureMiniBg();
+  const S = S.bigMap ? .3 : .8, px = player.position.x, pz = player.position.z;
+  mini.save();
+  mini.clearRect(0, 0, 170, 170);
+  mini.beginPath();
+  mini.arc(85, 85, 85, 0, 7);
+  mini.clip();
+  mini.fillStyle = '#7d8450';
+  mini.fillRect(0, 0, 170, 170);
+  // Single blit of the entire static campus map
+  mini.drawImage(miniBg, 85 + (-MINI_R - px) * S, 85 + (-MINI_R - pz) * S, MINI_SPAN * S, MINI_SPAN * S);
+  const dot = (x, z, c, rad = 3) => {
+    mini.fillStyle = c;
+    mini.beginPath();
+    mini.arc(85 + (x - px) * S, 85 + (z - pz) * S, rad, 0, 7);
+    mini.fill();
+  };
+  peds.forEach(p => dot(p.m.position.x, p.m.position.z, '#fff', 1.5));
+  guards.forEach(g => dot(g.m.position.x, g.m.position.z, g.chase ? '#f00' : '#38f'));
+  if (!S.doc) dot(file.position.x, file.position.z, '#ff0', 4);
+  else dot(beacon.position.x, beacon.position.z, '#0f6', 5);
+  dot(car.position.x, car.position.z, '#f55', 3);
+  S.pins.forEach(p => {
+    let dx = (p.x - px) * S, dy = (p.z - pz) * S;
+    const dd = Math.hypot(dx, dy);
+    if (dd > 76) { dx *= 76 / dd; dy *= 76 / dd; }
+    mini.fillStyle = '#3fe0ff';
+    mini.strokeStyle = '#05303c';
+    mini.lineWidth = 1.5;
+    mini.beginPath();
+    mini.moveTo(85 + dx, 85 + dy - 6);
+    mini.lineTo(85 + dx + 5, 85 + dy);
+    mini.lineTo(85 + dx, 85 + dy + 6);
+    mini.lineTo(85 + dx - 5, 85 + dy);
+    mini.closePath();
+    mini.fill();
+    mini.stroke();
+  });
+  mini.fillStyle = '#fff';
+  mini.beginPath();
+  mini.arc(85, 85, 4, 0, 7);
+  mini.fill();
+  mini.restore();
+}

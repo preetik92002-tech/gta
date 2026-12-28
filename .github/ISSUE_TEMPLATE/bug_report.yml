@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a bug, regression, lag spike, or audio issue in IIT BHAUTI.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did it happen?
+      options:
+        - Start Screen
+        - Intro Video
+        - Open World Mode
+        - Hunter Assassin (Stealth) Mode
+        - UI / Pause / Map / Cafes
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser & OS
+      placeholder: e.g., Edge / Chrome on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console Errors / Screenshots (optional)

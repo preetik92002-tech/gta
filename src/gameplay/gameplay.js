@@ -1,0 +1,44 @@
+// Hunter Assassin stealth mode, silent takedowns, close combat, healing, and pickups.
+import * as THREE from 'three';
+import { S } from '../core/state.js';
+import { scene, cam, r, hemi, sun, sky } from '../core/scene.js';
+import { sfx } from '../audio/audio.js';
+import { d2, blocked, inLight } from '../world/campus.js';
+import { STD } from '../characters/person.js';
+import { player, car, C, guards, peds, file } from '../characters/entities.js';
+import { seated } from '../characters/loaders.js';
+import { say, banner, addWanted, reset } from '../ui/controls.js';
+
+// ---------- HUNTER ASSASSIN mode: night, top-down camera, guards with vision cones, silent takedowns ----------
+
+export function makeCone(R=16,A=1.15){const seg=16,pos=[0,0,0],idx=[];for(let i=0;i<=seg;i++){const f=-A/2+A*i/seg;pos.push(Math.sin(f)*R,0,Math.cos(f)*R);if(i>0)idx.push(0,i,i+1)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffe14a,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=3;m.visible=false;scene.add(m);return m}
+export function losBlocked(x1,z1,x2,z2){const d=Math.hypot(x2-x1,z2-z1),n=Math.ceil(d/.35);for(let i=1;i<n;i++){const t=i/n;if(blocked(x1+(x2-x1)*t,z1+(z2-z1)*t,0))return true}return false}
+export const lamp=new THREE.PointLight(0xcfe8ff,0,34,2);scene.add(lamp);
+export const knife=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.34),STD(0xcfd6dd,.2,.9));knife.position.set(.28,.95,.4);knife.visible=false;player.add(knife);
+export function setMode(h){S.hunter=h;reset();if(h){S.gtime=23;S.pitch=1.15;S.dist=24;S.viewFPP=false}else{S.gtime=10;S.pitch=.35;S.dist=10}
+ say(h?'HUNTER MODE: chupke se guards ko khatam karo. Paas jao aur F dabao. Peeli cone me aaye to alert!':'Open world mode',420)}
+export function takedown(){if(S.state!='play'||C.inCar)return;let best=null,bd=2.6;guards.forEach(q=>{if(q.down==0){const dd=d2(q.m.position,player.position);if(dd<bd){bd=dd;best=q}}});if(!best)return;
+ best.down=99999999;best.chase=false;best.alert=0;best.m.rotation.x=-1.4;best.m.position.y=.3;if(best.dog)best.dog.visible=false;sfx('thump');S.kills++;
+ if(S.hunter&&guards.every(q=>q.down>0)){S.state='win';S.money+=1000;banner('ALL TARGETS ELIMINATED','#ff4655');say('+Rs.1000. Clean sweep. (E = replay)',99999)}
+ else say('Takedown! '+guards.filter(q=>q.down==0).length+' guards bache',120)}
+window.__G={setT:h=>{S.gtime=h},get seated(){return seated.length},sun,hemi,r,scene,sky,inLight,player,cam,guards,file,tp:(x,z)=>player.position.set(x,0,z),face:a=>{S.yaw=a},info:()=>({indoor:S.indoor,state:S.state,hp:S.hp,x:player.position.x,z:player.position.z,doc:S.doc})};
+// ---------- close combat (punch / slap / push), chai-bandage healing with PUBG-style cast time and short immunity ----------
+
+export const MOVES={punch:{reach:2.5,dmg:14,stun:26,kb:.9,cd:28},slap:{reach:2.1,dmg:7,stun:60,kb:.35,cd:22},push:{reach:2.7,dmg:0,stun:55,kb:3.4,cd:55}};
+export const fxList=[];
+function impactFx(x,y,z){const m=new THREE.Mesh(new THREE.RingGeometry(.15,.3,20),new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,depthTest:false,side:THREE.DoubleSide}));m.position.set(x,y,z);m.renderOrder=9;m.userData.life=14;scene.add(m);fxList.push(m)}
+export function hurt(n){if(S.immune>0||S.state!='play')return;S.hp-=n;S.shakeT=14;S.healT=0;sfx('thump');document.body.classList.add('hurt');setTimeout(()=>document.body.classList.remove('hurt'),260)}
+export function startHeal(){if(S.introOn||S.state!='play'||C.inCar||S.healT>0)return;if(S.healItems<=0){say('Chai-bandage khatam! Campus me hare dabbe dhundo.',100);return}if(S.hp>=100){say('HP full hai.',60);return}S.healT=120;say('Chai-bandage laga rahe ho... (2 sec)',100)}
+export function melee(kind){if(S.introOn||S.state!='play'||C.inCar||S.atkCD>0)return;S.healT=0;const M=MOVES[kind];S.atkCD=M.cd;S.punchAnim=18;let best=null,bd=M.reach;
+ guards.forEach(q=>{if(q.down==0){const dd=d2(q.m.position,player.position);if(dd<bd){bd=dd;best=q}}});
+ sfx(best?(kind=='slap'?'pop':'thump'):'whoosh');if(!best)return;
+ const dx=best.m.position.x-player.position.x,dz=best.m.position.z-player.position.z,dl=Math.max(.001,Math.hypot(dx,dz));player.rotation.y=Math.atan2(dx,dz);
+ best.hp-=M.dmg;best.stun=M.stun;if(best.flee<=0)best.chase=true;mvp(best.m,dx/dl*M.kb,dz/dl*M.kb);impactFx(best.m.position.x,1.3,best.m.position.z);S.shakeT=10;addWanted(.4);
+ if(kind=='push')say('Dhakka!',40);
+ if(best.hp<=0){best.down=S.hunter?99999999:1800;best.chase=false;best.flee=0;best.m.rotation.x=-1.4;best.m.position.y=.3;if(best.dog)best.dog.visible=false;S.kills++;say('Guard KO!',90);
+  if(S.hunter&&guards.every(q=>q.down>0)){S.state='win';S.money+=1000;banner('ALL TARGETS ELIMINATED','#ff4655');say('+Rs.1000. Clean sweep. (E = replay)',99999)}}}
+export const pickups=[[-40,-30],[40,-30],[-100,-30],[110,-22],[0,-62],[-30,10],[30,10]].map(([x,z])=>{const g=new THREE.Group();
+ g.add(new THREE.Mesh(new THREE.BoxGeometry(.6,.6,.6),new THREE.MeshStandardMaterial({color:0x1fa04a,emissive:0x0b4a1f,roughness:.5})),new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.62),new THREE.MeshBasicMaterial({color:0xffffff})),new THREE.Mesh(new THREE.BoxGeometry(.14,.5,.62),new THREE.MeshBasicMaterial({color:0xffffff})));
+ g.position.set(x,.8,z);scene.add(g);return{m:g,t:0}});

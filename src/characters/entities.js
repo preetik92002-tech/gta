@@ -1,0 +1,101 @@
+// Player, car, mission objects, guards, guard dogs, pedestrians, and character collisions.
+import * as THREE from 'three';
+import { S } from '../core/state.js';
+import { scene } from '../core/scene.js';
+import { AU, sfx } from '../audio/audio.js';
+import { isCharFemale, shout } from '../audio/voice.js';
+import { d2, blocked, inHall } from '../world/campus.js';
+import { pick, STD, person, mvp } from './person.js';
+import { makeCone } from '../gameplay/gameplay.js';
+import { say } from '../ui/controls.js';
+
+// ---------- player ----------
+export const player=person({shirt:0xe8661a,long:true,pants:0x2a3f7a,skin:0xc99466,hair:0x0d0d0d,hairStyle:'short',bag:true,bagCol:0x222222,shoe:0xf2f2f2,lanyard:true,glasses:true});player.position.set(0,0,12);
+
+// ---------- car ----------
+export const car=new THREE.Group();
+const cb=new THREE.Mesh(new THREE.BoxGeometry(2.2,.9,4.4),new THREE.MeshStandardMaterial({color:0xdd2222}));cb.position.y=.8;car.add(cb);
+const cr=new THREE.Mesh(new THREE.BoxGeometry(1.9,.7,2.2),new THREE.MeshStandardMaterial({color:0x99ccee}));cr.position.set(0,1.45,-.2);car.add(cr);
+[[-1.1,1.4],[1.1,1.4],[-1.1,-1.4],[1.1,-1.4]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.4,12),new THREE.MeshStandardMaterial({color:0x111111}));w.rotation.z=Math.PI/2;w.position.set(p[0],.45,p[1]);car.add(w)});
+car.traverse(o=>{if(o.isMesh)o.castShadow=true});car.position.set(12,0,12);scene.add(car);
+export const C={h:Math.PI,v:0,inCar:false};car.rotation.y=C.h;
+// ---------- mission ----------
+export const file=new THREE.Mesh(new THREE.BoxGeometry(1,.2,1.4),new THREE.MeshBasicMaterial({color:0xffee00}));file.position.set(0,.98,-113.4);scene.add(file);
+export const beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,40,16,1,true),new THREE.MeshBasicMaterial({color:0x00ff66,transparent:true,opacity:.35}));beacon.position.set(165,20,-42);beacon.visible=false;scene.add(beacon);
+// ---------- guards ----------
+// Subway-Surfers-style campus guard: stocky, bright blue uniform, peaked cap with badge, moustache, angry brows, whistle, baton, and (some) a bulldog
+function makeDog(){const g=new THREE.Group(),bm=STD(0xc9a070,.8),dm=STD(0x3a2a1c,.85);
+ const add=(geo,mat,x,y,z,p)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(p||g).add(m);m.castShadow=true;return m};
+ add(new THREE.CapsuleGeometry(.14,.4,4,8),bm,0,.45,0).rotation.x=Math.PI/2;
+ const head=new THREE.Group();head.position.set(0,.6,.38);g.add(head);
+ add(new THREE.SphereGeometry(.13,12,10),bm,0,0,0,head);add(new THREE.SphereGeometry(.075,10,8),dm,0,-.03,.11,head).scale.z=1.2;add(new THREE.SphereGeometry(.02,6,5),STD(0x050505,.2),0,0,.19,head);
+ [-1,1].forEach(s=>{add(new THREE.BoxGeometry(.05,.1,.03),dm,.09*s,.09,-.02,head).rotation.z=-.3*s;add(new THREE.SphereGeometry(.015,6,5),STD(0x050505,.2),.05*s,.04,.1,head)});
+ const legs=[[-.08,.3],[.08,.3],[-.08,-.28],[.08,-.28]].map(([x,z])=>{const p=new THREE.Group();p.position.set(x,.38,z);g.add(p);add(new THREE.CapsuleGeometry(.04,.22,4,6),bm,0,-.17,0,p);return p});
+ const tail=new THREE.Group();tail.position.set(0,.55,-.38);g.add(tail);add(new THREE.CapsuleGeometry(.025,.2,4,6),bm,0,.08,0,tail).rotation.x=-.6;
+ add(new THREE.TorusGeometry(.1,.015,6,12),STD(0xcc2222,.5),0,.55,.3).rotation.x=Math.PI/2.2;
+ g.userData={legs,tail,ph:0};scene.add(g);return g}
+function guard(pts,withDog){const m=person({shirt:0x1f55c4,long:true,pants:0x16295a,cap:0x1f55c4,chubby:true,mustache:true,angry:true,whistle:true,baton:true,radio:true,shoe:0x0d0d0d,hair:0x111111,skin:pick([0xd9a47c,0xb97d56])});m.position.set(pts[0][0],0,pts[0][1]);
+ const dog=withDog?makeDog():null;if(dog)dog.position.set(pts[0][0]+1.5,0,pts[0][1]);return{m,pts,i:0,chase:false,down:0,dog,alert:0,cone:makeCone(),hp:60,stun:0,flee:0,atk:0,swing:0,hitDone:true}}
+export function stepDog(q,k){const g=q.dog,p=g.position,ch=q.chase&&!S.introOn,tgt=ch?player.position:q.m.position,off=ch?0:1.6;
+ const dx=tgt.x-p.x,dz=tgt.z-p.z,dgDist=Math.hypot(dx,dz);
+ if(dgDist>off+.3&&q.down==0){const sp=(ch?.17:.11)*k;mvp(g,dx/dgDist*sp,dz/dgDist*sp);g.rotation.y=Math.atan2(dx,dz)}
+ if(ch&&dgDist<1.3&&!C.inCar&&S.state=='play'&&S.immune<=0)S.hp-=.25*k;
+ const u=g.userData,sp2=Math.hypot(p.x-(u.lx??p.x),p.z-(u.lz??p.z))/Math.max(k,.001);u.lx=p.x;u.lz=p.z;u.ph+=Math.max(sp2,.03)*k*5;const A=Math.min(1,sp2*9);
+ u.legs.forEach((l,i)=>{l.rotation.x=Math.sin(u.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.8*A});u.tail.rotation.z=Math.sin(performance.now()/90)*(ch?.8:.3)}
+export const SHOUTS=[['Ruko! Pakdo usse!','रुको! पकड़ो उसे!'],['Oye! Attendance dikha!','ओए! अटेंडेंस दिखा!'],['Stop right there, student!','रुको वहीं, स्टूडेंट!']];
+
+
+
+export function npcBumpShout(ent,isGuard){
+ if(S.hunter)return;
+ const now=performance.now();
+ if(ent.bumpCD&&now<ent.bumpCD)return;
+ if(now-S.lastBumpShout<2600)return;
+ ent.bumpCD=now+4500;S.lastBumpShout=now;
+ const isNpcFem=isCharFemale(ent.m),isPlayerFem=(S.playerKind==='michelle');
+ const en=isGuard?'Beta aapki class kahan hai?'
+  :(isPlayerFem?'Dekh ke nahi chal pa rahi, abhi nikalun teri hekdi!':'Dekh ke nahi chal pa raha, abhi nikalun teri hekdi!');
+ const hi=isGuard?'बेटा, आपकी क्लास कहाँ है?'
+  :(isPlayerFem?'देख के नहीं चल पा रही, अभी निकालूं तेरी हेकड़ी!':'देख के नहीं चल पा रहा, अभी निकालूं तेरी हेकड़ी!');
+ ent.shoutT=75;
+ const an=Math.atan2(player.position.x-ent.m.position.x,player.position.z-ent.m.position.z);
+ ent.m.rotation.y=an;
+ sfx('bump');
+ const who=isGuard?(isNpcFem?'Guard Ma\'am: ':'Guard: '):(isNpcFem?'Didi: ':'Bhai: ');
+ say(who+en,190);
+ shout(en,hi,isNpcFem)}
+export function resolveCharCollisions(){
+ if(player.position.y>1.75)return;
+ const MIN_D=.98;
+ const bumpOne=(ent,isGuard,pShare,nShare)=>{
+  const m=ent.m,dx=player.position.x-m.position.x,dz=player.position.z-m.position.z;
+  const d=Math.hypot(dx,dz);
+  if(d<MIN_D){
+   const nx=d>.001?dx/d:Math.sin(player.rotation.y+Math.PI);
+   const nz=d>.001?dz/d:Math.cos(player.rotation.y+Math.PI);
+   const ov=MIN_D-d;
+   mvp(player,nx*ov*pShare,nz*ov*pShare);
+   mvp(m,-nx*ov*nShare,-nz*ov*nShare);
+   if(S.hunter){
+    if(isGuard){if(!ent.chase)ent.alert=Math.max(ent.alert,1);alertGuard()}
+   }else npcBumpShout(ent,isGuard);
+  }};
+ peds.forEach(p=>{if(p.down==0)bumpOne(p,false,.72,.28)});
+ guards.forEach(g=>{if(g.down==0)bumpOne(g,true,.78,.22)});
+ // keep pedestrians from overlapping each other too
+ const PED_D=.82;
+ for(let i=0;i<peds.length;i++){const a=peds[i];if(a.down>0)continue;
+  for(let j=i+1;j<peds.length;j++){const b=peds[j];if(b.down>0)continue;
+   const dx=a.m.position.x-b.m.position.x,dz=a.m.position.z-b.m.position.z,d=Math.hypot(dx,dz);
+   if(d<PED_D&&d>.001){const h=(PED_D-d)*.5,nx=dx/d,nz=dz/d;mvp(a.m,nx*h,nz*h);mvp(b.m,-nx*h,-nz*h)}}}}
+export function alertGuard(){if(S.introOn||!AU.ctx||performance.now()-(AU.lastAlert||0)<6000)return;AU.lastAlert=performance.now();sfx('whistle');setTimeout(()=>sfx('bark'),500);const s=pick(SHOUTS);const g=guards.find(q=>q.chase&&q.down==0);shout(s[0],s[1],g?isCharFemale(g.m):false,S.hunter)}
+export const guards=[
+ guard([[-6,8],[6,8]]),
+ guard([[-12,-8],[-12,-50],[12,-50],[12,-8]],true),
+ guard([[-70,-54],[70,-54]]),
+ guard([[-12,-80],[12,-80],[12,-87],[-12,-87]]),
+ guard([[40,-15],[110,-15],[110,-45],[40,-45]],true),guard([[-9,-98],[9,-98]]),guard([[135,-64],[175,-64],[175,-60],[135,-60]])];
+// ---------- pedestrians ----------
+export const peds=[];const cols=[0x3d5a80,0xa23e48,0x5b8a72,0xc9a227,0x6d597a,0xe5e5e5,0x2f4858,0xb56576,0x8a5a44,0x4a6fa5];
+export function rpt(){let x,z;do{x=(Math.random()-.5)*300;z=-52+Math.random()*52}while(blocked(x,z,2)||inHall(x,z,3));return[x,z]}
+for(let i=0;i<28;i++){const m=person({shirt:cols[i%cols.length],female:Math.random()<.4,long:Math.random()<.3,bag:Math.random()<.65,lanyard:Math.random()<.7,glasses:Math.random()<.18});const[x,z]=rpt();m.position.set(x,0,z);peds.push({m,tx:x,tz:z,down:0})}

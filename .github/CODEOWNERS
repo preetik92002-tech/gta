@@ -1,0 +1,53 @@
+# Replace @org/team-XX with your real GitHub team handles or usernames.
+# Core maintainers review shared entrypoints and CI/config.
+
+*                        @org/maintainers
+/serve.mjs               @org/maintainers
+/START_GAME.bat          @org/maintainers
+/ARCHITECTURE.md         @org/maintainers
+/CONTRIBUTING.md         @org/maintainers
+/.github/                @org/maintainers
+/.kiro/                  @org/maintainers
+
+# Monolith phase (current): maintainer approval required on campus.html
+/campus.html             @org/maintainers
+
+# Modular phase (after split): each team owns its folder
+/index.html              @org/maintainers
+/src/main.js             @org/maintainers
+/src/core/               @org/maintainers
+
+/styles/base.css         @org/team-01
+/styles/intro.css        @org/team-01
+/src/intro/cinematic.js  @org/team-02
+/src/intro/shots.js      @org/team-03
+/src/data/shots.json     @org/team-03
+/src/audio/music.js      @org/team-04
+/src/audio/sfx.js        @org/team-05
+/src/audio/voice.js      @org/team-06
+/src/data/dialogues.json @org/team-06
+/src/world/textures.js   @org/team-07
+/src/core/scene.js       @org/team-07 @org/maintainers
+/src/world/gate.js       @org/team-08
+/src/world/buildings.js  @org/team-09
+/src/data/buildings.json @org/team-09
+/src/world/interiors.js  @org/team-10
+/src/world/foliage.js    @org/team-11
+/assets/props/           @org/team-11
+/src/characters/player.js @org/team-12
+/src/core/input.js       @org/team-12 @org/maintainers
+/src/characters/npcs.js  @org/team-13
+/src/characters/guards.js @org/team-14
+/src/characters/dogs.js  @org/team-14
+/src/characters/loaders.js @org/team-15
+/assets/avatars/         @org/team-15 @org/maintainers
+/assets/animations/      @org/team-15 @org/maintainers
+/src/gameplay/collisions.js @org/team-16
+/src/gameplay/combat.js  @org/team-17
+/src/gameplay/stealth.js @org/team-18
+/src/gameplay/vehicle.js @org/team-19
+/src/gameplay/missions.js @org/team-19
+/src/ui/                 @org/team-20
+/styles/hud.css          @org/team-20
+/styles/menus.css        @org/team-20
+/src/data/cafes.json     @org/team-20

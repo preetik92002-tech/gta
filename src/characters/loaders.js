@@ -1,0 +1,71 @@
+// 3D human model loaders (Microsoft Rocketbox GLBs with Mixamo fallback) and seated NPCs.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { $ } from '../core/dom.js';
+import { S } from '../core/state.js';
+import { scene } from '../core/scene.js';
+import { seatDefs } from '../world/campus.js';
+import { pick } from './person.js';
+import { player, guards, peds } from './entities.js';
+
+// ---------- real rigged characters (Mixamo "Vanguard" soldier + "Michelle", loaded from the three.js example set) ----------
+// Skeletons share Mixamo bone names, so the Soldier's Idle/Walk/Run clips also drive Michelle (rotation tracks only). Procedural people stay as fallback.
+const MODELS={};
+export function loadModels(){const ld=new GLTFLoader(),base='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/';
+ ['Soldier','Michelle'].forEach(nm=>ld.load(base+nm+'.glb',g=>{MODELS[nm]=g;applyModels()},undefined,e=>console.warn('model load failed',nm,e)))}
+function glbize(g,kind,o={}){const u=g.userData;if(u.glb)return;const srcM=MODELS[kind=='soldier'?'Soldier':'Michelle'],srcA=MODELS.Soldier;if(!srcM||!srcA)return;
+ const model=SkeletonUtils.clone(srcM.scene),holder=new THREE.Group();holder.add(model);
+ const b1=new THREE.Box3().setFromObject(model),h=Math.max(.001,b1.max.y-b1.min.y);model.scale.multiplyScalar((kind=='soldier'?1.85:1.68)/h/.95);
+ model.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(model);model.position.y-=b2.min.y;
+ const mats=[];model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;const mm=m.material.clone();if(o.tint!=null&&!/visor/i.test(mm.name||''))mm.color.multiply(new THREE.Color(o.tint));m.material=mm;mats.push(mm)}});
+ const mixer=new THREE.AnimationMixer(model),acts={};
+ [['idle','Idle'],['walk','Walk'],['run','Run']].forEach(([key,nm])=>{let c=THREE.AnimationClip.findByName(srcA.animations,nm);if(!c)return;c=c.clone();if(kind!='soldier')c.tracks=c.tracks.filter(t=>t.name.endsWith('.quaternion'));acts[key]=mixer.clipAction(c)});
+ if(!acts.idle||!acts.walk||!acts.run)return;
+ acts.idle.play();g.children.forEach(ch=>ch.visible=false);g.add(holder);u.glb={mixer,acts,cur:'idle',holder,mats,kind}}
+function unglb(g){const G=g.userData.glb;if(!G)return;G.mixer.stopAllAction();g.remove(G.holder);g.children.forEach(ch=>ch.visible=true);delete g.userData.glb}
+export function playerGlb(){if(RB.roster){playerRB();return}unglb(player);glbize(player,S.playerKind,{tint:S.playerKind=='soldier'?0xffb070:null})}
+function applyModels(){guards.forEach(q=>glbize(q.m,'soldier',{tint:0x8fb0ff}));playerGlb();
+ peds.forEach(p=>{if(p.m.userData.female)glbize(p.m,'michelle',{tint:pick([0xffffff,0xe8c9a8,0xc9a07a,0xa8805a])})})}
+export function tintGuard(g,chase){const G=g.userData.glb;if(G)G.mats.forEach(m=>{if(m.emissive)m.emissive.setHex(chase?0x551010:0)});else g.userData.mat.color.set(chase?0xb02020:0x2b3f6b)}
+export function animGLB(g,k){const u=g.userData,G=u.glb;if(u.lx===undefined){u.lx=g.position.x;u.lz=g.position.z}
+ const sp=Math.hypot(g.position.x-u.lx,g.position.z-u.lz)/Math.max(k,.001);u.lx=g.position.x;u.lz=g.position.z;
+ let want=sp>.13?'run':sp>.015?'walk':'idle';if(u.force&&G.acts[u.force])want=u.force;
+ if(G.cur!==want){const a=G.acts[want],b=G.acts[G.cur];a.reset().fadeIn(.25).play();if(b)b.fadeOut(.25);G.cur=want}
+ const rb=G.rb;G.acts[want].timeScale=want=='walk'?Math.max(.7,Math.min(2.2,sp*60/(rb?2.2:2.4))):want=='run'?Math.max(rb?1.4:.8,Math.min(2.6,sp*60/(rb?3.6:5.5))):1;
+ if(G.face&&G.face.length){const t=performance.now()/1000;if(t>(u.nb||0)){u.nb=t+2+Math.random()*4;u.bu=t+.13}const bl=t<(u.bu||0)?1:0;G.face.forEach(f=>{f.m.morphTargetInfluences[f.bl[0]]=bl;f.m.morphTargetInfluences[f.bl[1]]=bl})}
+ G.mixer.update(k/60)}
+// ---------- realistic humans: Microsoft Rocketbox avatars (MIT) with face blendshapes + shared walk/idle clips. Needs START_GAME.bat (local server). ----------
+const RB={roster:null,gl:{},anims:{}};
+export async function loadRocketbox(){
+ try{const r=await fetch('assets/avatars/roster.json');if(!r.ok)throw new Error('no roster');RB.roster=await r.json()}catch(e){$('rbHint').style.display='block';return false}
+ const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ Promise.all(['male','female'].map(sx=>ld.loadAsync('assets/animations/rocketbox-anims-'+sx+'.glb').then(g=>{RB.anims[sx]=g.animations}))).then(rbApply).catch(e=>console.warn('anims',e));
+ const q=[...RB.roster.guards,...RB.roster.males,...RB.roster.females];let active=0;
+ const pump=()=>{const maxConc=S.introPhase=='wait'?1:3;while(active<maxConc&&q.length){const n=q.shift();active++;ld.load('assets/avatars/'+n+'.low.glb',g=>{RB.gl[n]=g;active--;rbApply();pump()},undefined,e=>{active--;console.warn('avatar',n,e);pump()})}if(!q.length&&active==0){RB.done=true;rbApply()}};setTimeout(pump,500);
+ return true}
+function rbGlb(g,name){const u=g.userData;if(u.glb)return false;const src=RB.gl[name],clips=RB.anims[/Female/.test(name)?'female':'male'];if(!src||!clips)return false;
+ const model=SkeletonUtils.clone(src.scene),holder=new THREE.Group();holder.add(model);const mats=[],face=[];
+ model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;m.material=m.material.clone();mats.push(m.material);const d=m.morphTargetDictionary;
+  if(d){const ks=Object.keys(d),b1=ks.find(k=>/^AK_09/.test(k)),b2=ks.find(k=>/^AK_10/.test(k));if(b1&&b2)face.push({m,bl:[d[b1],d[b2]]})}}});
+ const mixer=new THREE.AnimationMixer(model),acts={};
+ const mk=(key,cn)=>{let c=THREE.AnimationClip.findByName(clips,cn);if(!c)return;c=c.clone();c.name=key;c.tracks=c.tracks.filter(t=>t.name.endsWith('.quaternion'));acts[key]=mixer.clipAction(c)};
+ mk('idle','idle');mk('walk','walk');mk('run','walk');mk('wave','wave');if(!acts.idle||!acts.walk)return false;
+ acts.idle.play();g.children.forEach(ch=>ch.visible=false);g.add(holder);u.rbName=name;u.glb={mixer,acts,cur:'idle',holder,mats,face,rb:true};return true}
+function playerRB(){const R=RB.roster;if(!R)return;const n=S.playerKind=='michelle'?R.females[0]:R.males[0];if(player.userData.glb&&player.userData.rbName==n)return;unglb(player);rbGlb(player,n)}
+function rbApply(){const R=RB.roster;if(!R||!RB.anims.male||!RB.anims.female)return;
+ guards.forEach((q,i)=>{const n=R.guards[i%R.guards.length];if(RB.gl[n])rbGlb(q.m,n)});
+ peds.forEach((p,i)=>{if(p.m.userData.glb)return;const list=p.m.userData.female?R.females:R.males,n=list[i%list.length];if(RB.gl[n])rbGlb(p.m,n)});
+ playerRB();if(!S.seatsDone&&(RB.done||Object.keys(RB.gl).length>=28)){S.seatsDone=true;populateSeats()}}
+export const seated=[];
+function spawnSeated(name,x,z,ry,clip,drop){const src=RB.gl[name],clips=RB.anims[/Female/.test(name)?'female':'male'];if(!src||!clips)return false;let c=THREE.AnimationClip.findByName(clips,clip);if(!c)return false;
+ const g=new THREE.Group(),holder=new THREE.Group(),model=SkeletonUtils.clone(src.scene);holder.add(model);model.traverse(m=>{if(m.isMesh){m.material=m.material.clone()}});
+ const mixer=new THREE.AnimationMixer(model);c=c.clone();c.tracks=c.tracks.filter(t=>t.name.endsWith('.quaternion'));mixer.clipAction(c).play();mixer.update(Math.random()*c.duration);
+ holder.position.y=drop;g.add(holder);g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);seated.push({g,mixer,x,z});return true}
+function populateSeats(){const R=RB.roster,ms=R.males.filter(n=>RB.gl[n]),fs=R.females.filter(n=>RB.gl[n]);if(!ms.length||!fs.length)return;const rp=a=>a[(Math.random()*a.length)|0];let n=0;
+ seatDefs.forEach(s=>{if(n>=60)return;if(spawnSeated(rp(Math.random()<.5?ms:fs),s.x,s.z,s.ry,s.clip,s.role=='t'?0:window.__seatDrop??-.45))n++});console.log('seated people:',n)}loadRocketbox().then(ok=>{if(!ok)loadModels()});
+
+export function initModels() {
+  loadRocketbox().then(ok => { if (!ok) loadModels(); });
+}

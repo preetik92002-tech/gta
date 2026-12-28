@@ -1,0 +1,118 @@
+name: Syntax, Imports & JSON Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check JS/MJS syntax
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import path from 'node:path';
+            import { execFileSync } from 'node:child_process';
+
+            function walk(dir, out = []) {
+              if (!fs.existsSync(dir)) return out;
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (ent.name === 'node_modules' || ent.name === '.git') continue;
+                const p = path.join(dir, ent.name);
+                if (ent.isDirectory()) walk(p, out);
+                else if (/\.(m?js)$/.test(ent.name)) out.push(p);
+              }
+              return out;
+            }
+
+            const files = walk('.');
+            for (const f of files) {
+              console.log('Checking', f);
+              execFileSync(process.execPath, ['--check', f], { stdio: 'inherit' });
+            }
+          "
+
+      - name: Check ES module imports/exports in src/
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import path from 'node:path';
+
+            function walk(dir, out = []) {
+              if (!fs.existsSync(dir)) return out;
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                const p = path.join(dir, ent.name);
+                if (ent.isDirectory()) walk(p, out);
+                else if (ent.name.endsWith('.js')) out.push(p);
+              }
+              return out;
+            }
+
+            const files = walk('src');
+            const exportsMap = new Map();
+            const importsList = [];
+            for (const f of files) {
+              const src = fs.readFileSync(f, 'utf8');
+              const ex = new Set();
+              for (const m of src.matchAll(/\bexport\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_\$][\w\$]*)/gm)) {
+                ex.add(m[1]);
+              }
+              exportsMap.set(path.normalize(f), ex);
+              for (const m of src.matchAll(/^import\s+\{([^}]+)\}\s+from\s+['\"]([^'\"]+)['\"]/gm)) {
+                const spec = m[2];
+                if (!spec.startsWith('.')) continue;
+                const target = path.normalize(path.resolve(path.dirname(f), spec));
+                const names = m[1].split(',').map(s => s.trim().split(/\s+as\s+/)[0].trim()).filter(Boolean);
+                importsList.push({ file: f, target, spec, names });
+              }
+            }
+
+            let errors = 0;
+            for (const imp of importsList) {
+              if (!fs.existsSync(imp.target)) {
+                console.error('MISSING MODULE:', imp.file, '->', imp.spec);
+                errors++;
+                continue;
+              }
+              const ex = exportsMap.get(imp.target);
+              for (const n of imp.names) {
+                if (!ex || !ex.has(n)) {
+                  console.error('MISSING EXPORT:', imp.file, 'imports', n, 'from', imp.spec);
+                  errors++;
+                }
+              }
+            }
+            console.log('Verified', importsList.length, 'module import links. Errors:', errors);
+            if (errors > 0) process.exit(1);
+          "
+
+      - name: Validate JSON files
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import path from 'node:path';
+
+            function walk(dir, out = []) {
+              if (!fs.existsSync(dir)) return out;
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (ent.name === 'node_modules' || ent.name === '.git') continue;
+                const p = path.join(dir, ent.name);
+                if (ent.isDirectory()) walk(p, out);
+                else if (ent.name.endsWith('.json')) out.push(p);
+              }
+              return out;
+            }
+
+            for (const f of walk('.')) {
+              console.log('Validating JSON', f);
+              JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, ''));
+            }
+          "

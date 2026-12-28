@@ -1,0 +1,36 @@
+name: Team Task
+description: Assign a scoped feature or improvement task to one of the 20 teams.
+title: "[Team XX] "
+labels: ["team-task"]
+body:
+  - type: input
+    id: team
+    attributes:
+      label: Assigned Team
+      placeholder: e.g., Team 04 (Audio / Music)
+    validations:
+      required: true
+  - type: input
+    id: files
+    attributes:
+      label: Owned File(s) / Folder(s)
+      placeholder: e.g., src/audio/audio.js
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Task Goal
+      description: Clear, small task that can be merged in 1–2 days (< 300 lines changed).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      placeholder: |
+        - [ ] Works in Open World mode
+        - [ ] Works in Hunter Assassin mode (if applicable)
+        - [ ] Zero console errors
+    validations:
+      required: true

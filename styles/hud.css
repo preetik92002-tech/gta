@@ -1,0 +1,21 @@
+/* Gameplay HUD, minimap, Pause/Back bar, help, messages, banner */
+#hud{position:fixed;top:8px;right:8px;text-align:right;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:6px;font-size:15px}
+#stars{font-size:26px;color:#ffd700;letter-spacing:3px}
+#mini{position:fixed;left:8px;bottom:8px;border:3px solid #fff;border-radius:50%;width:170px;height:170px;background:#000}
+#msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);padding:10px 16px;border-radius:6px;max-width:55%;text-align:center;display:none}
+#help{position:fixed;top:8px;left:8px;color:#ddd;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:6px;font-size:12px;max-width:340px}
+#topBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:11}
+body.pre #topBar,body.cin #topBar{display:none}
+.tb-btn{font:bold 12px Impact,Arial,sans-serif;letter-spacing:2px;padding:6px 14px;cursor:pointer;color:var(--gold2);background:linear-gradient(160deg,rgba(6,24,15,.9),rgba(13,58,39,.82));border:2px solid var(--gold);box-shadow:0 3px 10px rgba(0,0,0,.45);transition:.15s;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px))}
+.tb-btn:hover{background:var(--gold);color:var(--ink)}
+#pauseOv{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(3,14,8,.68);z-index:13}
+#pauseOv h2{margin:0;font:64px Impact,sans-serif;letter-spacing:8px;color:var(--gold2);text-shadow:4px 4px 0 var(--g1),7px 7px 0 var(--ink);-webkit-text-stroke:2px var(--ink)}
+#pauseOv .btn{min-width:240px;text-align:center;animation:none}
+#msg.in{animation:msgIn .45s cubic-bezier(.2,.9,.2,1)}
+@keyframes msgIn{from{opacity:0;transform:translate(-50%,30px) scale(.9)}to{opacity:1;transform:translate(-50%,0)}}
+#banner.in{animation:banIn .9s cubic-bezier(.2,.9,.2,1)}
+@keyframes banIn{0%{opacity:0;transform:scale(3) rotate(-6deg);letter-spacing:40px}60%{opacity:1;transform:scale(.95)}100%{transform:none;letter-spacing:6px}}
+#stars.pulse{animation:stp .5s}
+@keyframes stp{0%{transform:scale(1)}40%{transform:scale(1.6);color:#ff4655}100%{transform:scale(1)}}
+#banner{position:fixed;top:40%;width:100%;text-align:center;font-size:70px;font-weight:bold;display:none;text-shadow:3px 3px #000}
+#healWrap{position:fixed;left:50%;bottom:90px;width:260px;margin-left:-130px;height:16px;background:rgba(6,24,15,.85);border:2px solid #e8bf55;z-index:7;display:none;transform:skewX(-14deg)}#healWrap i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1c6b46,#9be26a)}#healWrap span{position:absolute;inset:0;text-align:center;font:bold 11px Impact,sans-serif;letter-spacing:3px;color:#fff;line-height:16px}body.hurt #vig{box-shadow:inset 0 0 170px 45px rgba(214,53,59,.8)}
