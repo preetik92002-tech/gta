@@ -103,15 +103,14 @@ function unlockSpeech(){
  if(!('speechSynthesis' in window))return;
  try{
   if(speechSynthesis.paused)speechSynthesis.resume();
-  const warm=new SpeechSynthesisUtterance('.');
-  warm.volume=0.001;warm.rate=4;
-  speechSynthesis.speak(warm);
-  speechSynthesis.cancel();
+  speechSynthesis.getVoices();
  }catch(e){}}
 function speakAttempt(sh,myToken,attempt){
  if(!('speechSynthesis' in window)||cin.token!==myToken||cin.phase!=='speak')return;
  pickVoice();
- const candidates=[...VOICE_LIST_HI,...VOICE_LIST_EN].filter(v=>!S.FAILED_VOICES.has(v.name));
+ const hiList=Array.isArray(S.VOICE_LIST_HI)?S.VOICE_LIST_HI:[];
+ const enList=Array.isArray(S.VOICE_LIST_EN)?S.VOICE_LIST_EN:[];
+ const candidates=[...hiList,...enList].filter(v=>v&&!S.FAILED_VOICES.has(v.name));
  const chosen=candidates[0]||S.VOICE||null;
  const isHi=chosen?/^hi/i.test(chosen.lang):S.VOHI;
  const spoken=isHi?sh.vo:sh.sub;
@@ -151,12 +150,12 @@ function speakAttempt(sh,myToken,attempt){
   if(cin.token!==myToken)return;
   settled=true;cin.speakDone=true;cin.ttsSpeaking=false;cin.spokenProg=1;cin.boundProg=1;window.__cinUtt=null};
  u.onerror=ev=>fallback(ev&&ev.error||'error');
- // If a cloud/Edge voice hangs without starting, fall back to a local voice automatically
+ // If any voice hangs without starting, fall back to the next candidate automatically
  cinTimer(()=>{
-  if(!settled&&!cin.speakStarted&&cin.token===myToken&&cin.phase==='speak'&&chosen&&!chosen.localService){
+  if(!settled&&!cin.speakStarted&&cin.token===myToken&&cin.phase==='speak'&&attempt<3){
    try{speechSynthesis.cancel()}catch(e){}
    fallback('timeout');
-  }},1100);
+  }},1200);
  try{
   if(speechSynthesis.paused)speechSynthesis.resume();
   speechSynthesis.speak(u);
