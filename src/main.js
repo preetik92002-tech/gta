@@ -9,7 +9,7 @@ import { SHOTS, cin, cinFrame, initIntroUI } from './intro/cinematic.js';
 import { inHall, inLight, sway, d2, blocked, LIM, camClip } from './world/campus.js';
 import { animP, mvp } from './characters/person.js';
 import { player, car, C, file, beacon, guards, peds, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
-import { tintGuard, seated, initModels } from './characters/loaders.js';
+import { tintGuard, seated, initModels, getLoadProgress } from './characters/loaders.js';
 import { lamp, knife, pickups, fxList, hurt, losBlocked, initGameplay } from './gameplay/gameplay.js';
 import { cup, initCafes } from './ui/cafes.js';
 import { pinMeshes, drawBigMap, initBigMap } from './ui/bigmap.js';
@@ -25,6 +25,72 @@ const tmpV = new THREE.Vector3();
 let titleLit = false;
 export function resetTitleLit() { titleLit = false; }
 
+// ---------- 15-second preloader: compiles shaders, bakes shadows & loads avatars so start/intro run silky smooth ----------
+const LOAD_DUR = 15;
+const LOAD_TIPS = [
+  'Heating up samosas in AC Canteen...',
+  'Checking ID cards at Main Gate...',
+  'Attendance: 62%. Praying for mercy...',
+  'Waking up Director sahab in Admin Tower...',
+  'Loading campus students & security guards...',
+  'Tuning Hindi/Hinglish voice narration...',
+  'Warning: do not bump into guards on duty!'
+];
+let loadStart = performance.now();
+let loadWarmed = false;
+function finishLoading() {
+  if (!S.loading) return;
+  S.loading = false;
+  const el = $('loader');
+  if (el) {
+    el.classList.add('done');
+    setTimeout(() => { el.style.display = 'none'; }, 700);
+  }
+  document.body.classList.remove('loading');
+}
+const ldSkipBtn = $('ldSkip');
+if (ldSkipBtn) ldSkipBtn.onclick = finishLoading;
+
+function stepLoader() {
+  const elapsed = (performance.now() - loadStart) / 1000;
+  const prog = Math.min(1, elapsed / LOAD_DUR);
+  const lp = getLoadProgress();
+  const bar = $('ldBar'), pct = $('ldPct'), sec = $('ldSec'), status = $('ldStatus'), tip = $('ldTip');
+  if (bar) bar.style.transform = 'scaleX(' + prog.toFixed(4) + ')';
+  if (pct) pct.textContent = Math.round(prog * 100) + '%';
+  if (sec) sec.textContent = Math.max(0, Math.ceil(LOAD_DUR - elapsed)) + 's';
+  if (status) {
+    if (lp.done) status.textContent = 'All avatars ready! Finalizing intro & lighting...';
+    else if (lp.total > 0) status.textContent = 'Loading human avatars (' + lp.loaded + '/' + lp.total + ')...';
+    else status.textContent = 'Compiling shaders & preparing campus...';
+  }
+  if (tip) tip.textContent = LOAD_TIPS[Math.floor(elapsed / 2.2) % LOAD_TIPS.length];
+
+  // Warm up scene lighting, shadows, and WebGL shaders during the loader so frame 1 is instant
+  if (!titleLit) {
+    titleLit = true;
+    const a = (S.gtime - 6) / 12 * Math.PI, dayness = Math.max(0, Math.sin(a));
+    sunVec.set(Math.cos(a) * 0.8, Math.sin(a), 0.35).normalize();
+    sky.material.uniforms.sunPosition.value.copy(sunVec);
+    sun.target.position.set(0, 0, -50);
+    sun.position.set(sunVec.x * 160, Math.max(0.2, sunVec.y) * 160, -50 + sunVec.z * 160);
+    const lit = Math.max(dayness, 0.34);
+    sun.intensity = 0.45 + lit * 2.2;
+    sun.color.setHSL(dayness > 0.18 ? 0.09 : 0.6, dayness > 0.18 ? 0.55 * (1 - dayness) + 0.05 : 0.45, 0.82 + 0.1 * lit);
+    hemi.intensity = 0.3 + lit * 0.75;
+    scene.fog.color.copy(nightCol).lerp(fogDay, Math.max(dayness, 0.45));
+    r.toneMappingExposure = 0.75 + lit * 0.35;
+    r.shadowMap.needsUpdate = true;
+  }
+  if (!loadWarmed && elapsed > 0.4) {
+    loadWarmed = true;
+    cinFrame();
+    try { r.compile(scene, cam); } catch (e) {}
+    r.render(scene, cam);
+  }
+  if (elapsed >= LOAD_DUR) finishLoading();
+}
+
 function stepPed(p,k,mult){if(p.down>0){if(--p.down==0){p.m.rotation.x=0;p.m.position.y=0}return}
  if(p.shoutT>0){p.shoutT-=k;p.m.rotation.y=Math.atan2(player.position.x-p.m.position.x,player.position.z-p.m.position.z);return}
  const dx=p.tx-p.m.position.x,dz=p.tz-p.m.position.z;if(Math.hypot(dx,dz)<1){const[x,z]=rpt();p.tx=x;p.tz=z}
@@ -33,6 +99,7 @@ function stepPed(p,k,mult){if(p.down>0){if(--p.down==0){p.m.rotation.x=0;p.m.pos
 function patrolG(g,k){const p=g.m.position,t=g.pts[g.i],an=Math.atan2(t[0]-p.x,t[1]-p.z);p.x+=Math.sin(an)*.07*k;p.z+=Math.cos(an)*.07*k;g.m.rotation.y=an;if(Math.hypot(t[0]-p.x,t[1]-p.z)<1)g.i=(g.i+1)%g.pts.length}
 function hit(p){if(p.down==0){p.down=300;p.m.rotation.x=-1.4;p.m.position.y=.3}}
 function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.05)*60;
+ if(S.loading){stepLoader();return}
  if(S.paused)return;
  // Ultra-light title screen: compute lighting/shadows once, then gently orbit at ~30 fps
  if(S.introOn&&S.introPhase=='wait'){

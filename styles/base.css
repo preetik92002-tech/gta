@@ -12,6 +12,21 @@ body{margin:0;overflow:hidden;background:#000;font-family:Arial,sans-serif;color
 #grain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;opacity:.035}
 body.pre #grain{display:none}
 body.pre #agent{display:none}
+/* 15-second smooth preloader overlay */
+body.loading #start{opacity:0;pointer-events:none}
+#loader{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0d3a27 0%,#06180f 58%,#020906 100%);transition:opacity .65s ease;will-change:opacity}
+#loader.done{opacity:0;pointer-events:none}
+.ld-box{width:min(540px,88vw);padding:34px 36px;border:2px solid #e8bf55;outline:1px solid rgba(232,191,85,.32);outline-offset:8px;background:rgba(4,16,10,.78);text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.65)}
+.ld-kick{color:#e8bf55;font:bold 12px monospace;letter-spacing:5px;margin-bottom:8px}
+.ld-title{font:72px/.95 Impact,'Arial Black',sans-serif;letter-spacing:6px;color:#fff1b8;text-shadow:4px 4px 0 #0d3a27,7px 7px 0 #0b1a14}
+.ld-title span{color:#e8bf55}
+.ld-sub{margin:16px 0 12px;color:#cfe3d4;font:13px 'Trebuchet MS',Arial,sans-serif;letter-spacing:1.2px}
+.ld-track{width:100%;height:10px;background:#030c08;border:1px solid #e8bf55;overflow:hidden;transform:skewX(-18deg)}
+.ld-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#1c6b46,#e8bf55,#fff1b8);transform:scaleX(0);transform-origin:left center;will-change:transform}
+.ld-row{display:flex;justify-content:space-between;margin-top:8px;font:bold 12px monospace;letter-spacing:2px;color:#e8bf55}
+.ld-tip{margin-top:18px;min-height:20px;color:#f2e8c9;font:italic 14px 'Trebuchet MS',Arial,sans-serif;opacity:.9}
+.ld-skip{margin-top:18px;padding:7px 18px;background:transparent;color:#e8bf55;border:1px solid rgba(232,191,85,.55);font:bold 11px Impact,Arial,sans-serif;letter-spacing:2px;cursor:pointer;transition:.15s}
+.ld-skip:hover{background:#e8bf55;color:#0b1a14}
 .st{display:flex;align-items:center;font-size:12px;letter-spacing:2px;margin:7px 0}.st span{width:110px;color:#ccc}
 .st i{flex:1;height:8px;background:#2b3a47;display:block}.st i b{display:block;height:100%;width:0;background:#fff;transition:width 1.4s ease-out .4s}
 .st i b.red{background:#ff4655}

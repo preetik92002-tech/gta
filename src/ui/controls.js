@@ -107,6 +107,7 @@ export function initControls() {
   $('pauseBackBtn').onclick=e=>{e.stopPropagation();backToMenu()};
   // Key input: supports both WASD and Arrow keys; P toggles Pause; Enter starts/skips intro
   addEventListener('keydown', e => {
+    if (S.loading) return;
     S.keys[e.code] = true;
     if (/^Arrow(Up|Down|Left|Right)$/.test(e.code) || e.code == 'Space') e.preventDefault();
     if (S.menuOpen) {

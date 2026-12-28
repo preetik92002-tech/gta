@@ -37,13 +37,14 @@ export function animGLB(g,k){const u=g.userData,G=u.glb;if(u.lx===undefined){u.l
  if(G.face&&G.face.length){const t=performance.now()/1000;if(t>(u.nb||0)){u.nb=t+2+Math.random()*4;u.bu=t+.13}const bl=t<(u.bu||0)?1:0;G.face.forEach(f=>{f.m.morphTargetInfluences[f.bl[0]]=bl;f.m.morphTargetInfluences[f.bl[1]]=bl})}
  G.mixer.update(k/60)}
 // ---------- realistic humans: Microsoft Rocketbox avatars (MIT) with face blendshapes + shared walk/idle clips. Needs START_GAME.bat (local server). ----------
-const RB={roster:null,gl:{},anims:{}};
+const RB={roster:null,gl:{},anims:{},total:0,loaded:0,done:false};
+export function getLoadProgress(){return{loaded:RB.loaded,total:RB.total,done:!!RB.done,anims:!!(RB.anims.male&&RB.anims.female)}}
 export async function loadRocketbox(){
- try{const r=await fetch('assets/avatars/roster.json');if(!r.ok)throw new Error('no roster');RB.roster=await r.json()}catch(e){$('rbHint').style.display='block';return false}
+ try{const r=await fetch('assets/avatars/roster.json');if(!r.ok)throw new Error('no roster');RB.roster=await r.json()}catch(e){$('rbHint').style.display='block';RB.done=true;return false}
  const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  Promise.all(['male','female'].map(sx=>ld.loadAsync('assets/animations/rocketbox-anims-'+sx+'.glb').then(g=>{RB.anims[sx]=g.animations}))).then(rbApply).catch(e=>console.warn('anims',e));
- const q=[...RB.roster.guards,...RB.roster.males,...RB.roster.females];let active=0;
- const pump=()=>{const maxConc=S.introPhase=='wait'?1:3;while(active<maxConc&&q.length){const n=q.shift();active++;ld.load('assets/avatars/'+n+'.low.glb',g=>{RB.gl[n]=g;active--;rbApply();pump()},undefined,e=>{active--;console.warn('avatar',n,e);pump()})}if(!q.length&&active==0){RB.done=true;rbApply()}};setTimeout(pump,500);
+ const q=[...RB.roster.guards,...RB.roster.males,...RB.roster.females];RB.total=q.length;let active=0;
+ const pump=()=>{const maxConc=S.loading?4:(S.introPhase=='wait'?1:3);while(active<maxConc&&q.length){const n=q.shift();active++;ld.load('assets/avatars/'+n+'.low.glb',g=>{RB.gl[n]=g;RB.loaded++;active--;rbApply();pump()},undefined,e=>{RB.loaded++;active--;console.warn('avatar',n,e);pump()})}if(!q.length&&active==0){RB.done=true;rbApply()}};pump();
  return true}
 function rbGlb(g,name){const u=g.userData;if(u.glb)return false;const src=RB.gl[name],clips=RB.anims[/Female/.test(name)?'female':'male'];if(!src||!clips)return false;
  const model=SkeletonUtils.clone(src.scene),holder=new THREE.Group();holder.add(model);const mats=[],face=[];

@@ -9,6 +9,9 @@ try {
 }
 
 export const S = {
+  // Preloader flag (15-second warm-up before start screen)
+  loading: true,
+
   // Intro & audio flags
   introOn: true,
   introPhase: 'wait',

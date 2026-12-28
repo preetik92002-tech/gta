@@ -10,7 +10,18 @@
   <link rel="stylesheet" href="./styles/theme.css">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
-<body class="pre">
+<body class="pre loading">
+<div id="loader">
+  <div class="ld-box">
+    <div class="ld-kick">// INITIALIZING CAMPUS</div>
+    <div class="ld-title">IIT <span>BHAUTI</span></div>
+    <div class="ld-sub" id="ldStatus">Compiling shaders &amp; preparing campus...</div>
+    <div class="ld-track"><i id="ldBar"></i></div>
+    <div class="ld-row"><span id="ldPct">0%</span><span id="ldSec">15s</span></div>
+    <div class="ld-tip" id="ldTip">Heating up samosas in AC Canteen...</div>
+    <button class="ld-skip" id="ldSkip">ENTER NOW &#9654;</button>
+  </div>
+</div>
 <div id="start"><div class="kick">// A PARODY OPEN-WORLD CAMPUS GAME</div><h1><span id="h1a"></span><br><span id="h1b"></span></h1><div class="tag">"Placement ka sapna, attendance ka dard."</div>
 <div style="margin-top:34px"><button class="btn main" id="startBtn">&#9654; WATCH INTRO (sound ON)</button><button class="btn" id="skipStart">SKIP INTRO &#9654;&#9654;</button><button class="btn" id="pSel">CHARACTER: CHINTU</button><button class="btn" id="mSel">MODE: OPEN WORLD</button></div>
 <div style="color:#999;margin-top:22px;font-size:13px;letter-spacing:1px">ENTER = start / skip &nbsp;|&nbsp; Fictional characters. Not an official PSIT or IIT product.</div></div>
