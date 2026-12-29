@@ -40,19 +40,20 @@ export function animGLB(g,k){const u=g.userData,G=u.glb;if(u.lx===undefined){u.l
  const B=G.bones,t=performance.now()/1000;
  if(B){
   if(u.emote==='clap'){
-   const f=Math.abs(Math.sin(t*12))*.45;
-   if(B.rArm){B.rArm.rotation.z+=.9;B.rArm.rotation.y-=.6-f}if(B.lArm){B.lArm.rotation.z-=.9;B.lArm.rotation.y+=.6-f}
-   if(B.rFore)B.rFore.rotation.y-=.9;if(B.lFore)B.lFore.rotation.y+=.9;
+   const f=Math.abs(Math.sin(t*12))*.38;
+   if(B.rArm){B.rArm.rotation.z+=.75;B.rArm.rotation.y+=1.05-f}if(B.lArm){B.lArm.rotation.z-=.75;B.lArm.rotation.y-=1.05-f}
+   if(B.rFore)B.rFore.rotation.y+=.85;if(B.lFore)B.lFore.rotation.y-=.85;
   }else if(u.emote==='dance'){
    const s=Math.sin(t*9);
    G.holder.position.y=Math.abs(s)*.09;G.holder.rotation.y=s*.22;
-   if(B.rArm)B.rArm.rotation.z+=1.3+s*.55;if(B.lArm)B.lArm.rotation.z-=1.3-s*.55;
+   if(B.rArm){B.rArm.rotation.z+=1.2+s*.5;B.rArm.rotation.y+=.5}if(B.lArm){B.lArm.rotation.z-=1.2-s*.5;B.lArm.rotation.y-=.5}
    if(B.spine)B.spine.rotation.z+=s*.18;
   }else if(u.emote==='shake'){
-   if(B.rArm){B.rArm.rotation.z+=.95;B.rArm.rotation.y-=.25+Math.sin(t*10)*.2}
+   if(B.rArm){B.rArm.rotation.z+=.65+Math.sin(t*10)*.18;B.rArm.rotation.y+=1.15}
+   if(B.rFore)B.rFore.rotation.y+=.35;
   }else if(u.emote==='slap'||(g===player&&S.punchAnim>0)){
    const p=g===player&&S.punchAnim>0?Math.sin((1-Math.max(0,S.punchAnim)/18)*Math.PI):Math.sin(t*16);
-   if(B.rArm){B.rArm.rotation.z+=1.2*p;B.rArm.rotation.y-=.5*p}if(B.spine)B.spine.rotation.y-=.35*p;
+   if(B.rArm){B.rArm.rotation.z+=.85*p;B.rArm.rotation.y+=1.25*p}if(B.spine)B.spine.rotation.y+=.35*p;
   }else if(g.position.y>.25){
    if(B.rArm)B.rArm.rotation.z+=.85;if(B.lArm)B.lArm.rotation.z-=.85;
   }else if(!u.emote){G.holder.position.y=0;G.holder.rotation.y=0}
