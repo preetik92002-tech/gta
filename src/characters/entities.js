@@ -161,13 +161,20 @@ const GUARD_LINES=[
  ['Oye hero, gale me ID card kahan latka hai?!','ओए हीरो, गले में आईडी कार्ड कहाँ लटका है?!'],
  ['Baal katwa ke aao, college hai ye Bollywood nahi!','बाल कटवा के आओ, कॉलेज है ये बॉलीवुड नहीं!'],
  ['Hostel me jaake padhai kar, yahan kyun ghoom raha hai?!','हॉस्टल में जाके पढ़ाई कर, यहाँ क्यों घूम रहा है?!'],
- ['Camera dekh raha hai, seedhe chalo!','कैमरा देख रहा है, सीधे चलो!']
+ ['Camera dekh raha hai, seedhe chalo!','कैमरा देख रहा है, सीधे चलो!'],
+ ['Bunk maar ke kahan ja rahe ho, hero?!','बंक मार के कहाँ जा रहे हो, हीरो?!'],
+ ['Gate pe selfie lena mana hai, aage badho!','गेट पे सेल्फी लेना मना है, आगे बढ़ो!'],
+ ['Parking me gaadi seedhi lagao, VIP ho kya?!','पार्किंग में गाड़ी सीधी लगाओ, वीआईपी हो क्या?!'],
+ ['Chai peene aaye ho ya padhne?!','चाय पीने आए हो या पढ़ने?!'],
+ ['Security check! Bag me samosa to nahi chhupa rakha?','सिक्योरिटी चेक! बैग में समोसा तो नहीं छुपा रखा?'],
+ ['Entry register me sign kiya kya?!','एंट्री रजिस्टर में साइन किया क्या?!']
 ];
 const PATROL_SHOUTS=[
  ['Attention students! Bina ID card ke ghoomna mana hai!','अटेंशन स्टूडेंट्स! बिना आईडी कार्ड के घूमना मना है!'],
  ['Oye! 62 percent attendance wale, class me jaao warna fine!','ओए! बासठ परसेंट अटेंडेंस वाले, क्लास में जाओ वरना फाइन!'],
  ['Canteen me samosa baad me khana, pehle lecture attend karo!','कैंटीन में समोसा बाद में खाना, पहले लेक्चर अटेंड करो!'],
- ['Guard Patrol on duty! Director sahab sab dekh rahe hain!','गार्ड पेट्रोल ऑन ड्यूटी! डायरेक्टर साहब सब देख रहे हैं!']
+ ['Guard Patrol on duty! Director sahab sab dekh rahe hain!','गार्ड पेट्रोल ऑन ड्यूटी! डायरेक्टर साहब सब देख रहे हैं!'],
+ ['Chutti nahi hui abhi, wapas academic block me jaao!','छुट्टी नहीं हुई अभी, वापस एकेडमिक ब्लॉक में जाओ!']
 ];
 const TEACHER_LINES=[
  ['Attendance kitni hai tumhari?!','अटेंडेंस कितनी है तुम्हारी?!'],

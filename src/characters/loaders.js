@@ -89,8 +89,8 @@ function rbGlb(g,name){const u=g.userData;if(u.glb)return false;const src=RB.gl[
 function playerRB(){const R=RB.roster;if(!R)return;const n=S.playerKind=='michelle'?R.females[0]:R.males[0];if(player.userData.glb&&player.userData.rbName==n)return;unglb(player);rbGlb(player,n)}
 function rbApply(){const R=RB.roster;if(!R||!RB.anims.male||!RB.anims.female)return;
  const pM=R.males[0],pF=R.females[0];
- const loadedM=R.males.slice(1).filter(n=>RB.gl[n]),loadedF=R.females.slice(1).filter(n=>RB.gl[n]),loadedG=R.guards.filter(n=>RB.gl[n]);
- guards.forEach((q,i)=>{if(q.m.userData.glb)return;const n=RB.gl[R.guards[i%R.guards.length]]?R.guards[i%R.guards.length]:loadedG[i%Math.max(1,loadedG.length)];if(n&&RB.gl[n])rbGlb(q.m,n)});
+ const guardOrder=['Security_Male_01','Police_Male_01','Security_Female_01','Police_Male_02','Police_Female_01','Police_Male_03','Police_Male_04'];
+ guards.forEach((q,i)=>{if(q.m.userData.glb)return;const n=guardOrder[i%guardOrder.length];if(RB.gl[n])rbGlb(q.m,n)});
  const applyNpc=(m,slotIdx)=>{
   if(m.userData.glb)return;
   const fem=m.userData.female,raw=(fem?R.females:R.males).slice(1);
