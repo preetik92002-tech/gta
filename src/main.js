@@ -6,7 +6,7 @@ import { scene, cam, r, hemi, sun, sky, sunVec } from './core/scene.js';
 import { sfx } from './audio/audio.js';
 import { initVoice } from './audio/voice.js';
 import { SHOTS, cin, cinFrame, initIntroUI } from './intro/cinematic.js';
-import { inHall, inLight, sway, d2, blocked, LIM, camClip, floorHeightAt, stepGate, gateState } from './world/campus.js';
+import { inHall, inLight, sway, d2, blocked, LIM, camClip, floorHeightAt, stepGate, gateState, faceGates, stepFaceGates } from './world/campus.js';
 import { animP, mvp } from './characters/person.js';
 import { player, car, vehicles, C, file, beacon, guards, peds, arrivingPeds, highwayTraffic, friends, greetFriend, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
 import { tintGuard, seated, initModels, getLoadProgress } from './characters/loaders.js';
@@ -177,6 +177,7 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
   if(S.hp<=0){S.state='lose';C.inCar=false;player.visible=true;banner('WASTED','#ff3333');say('Attendance short ho gayi. E = retry',99999)}
  }
  stepGate(k);
+ stepFaceGates(k,player.position.x,player.position.z,S.wanted);
  highwayTraffic.forEach(t=>{
   t.m.position.x+=t.dir*t.sp*k;
   if(t.dir===1&&t.m.position.x>245)t.m.position.x=-245;
@@ -238,6 +239,18 @@ initIntroUI();
 initBigMap();
 initControls();
 initModels();
+faceGates.forEach(fg=>{
+ fg.onScan=isAlert=>{
+  sfx(isAlert?'whistle':'pop');
+  const el=$('faceScan');
+  if(el){
+   el.classList.toggle('alert',isAlert);
+   el.innerHTML=isAlert?'<b>FACE ID: WANTED!</b><small>GUARD ALERTED</small>':'<b>FACE ID VERIFIED ✓</b><small>'+(S.playerKind==='michelle'?'CHINKI':'CHINTU')+' • 62% ATT.</small>';
+   el.style.display='flex';
+   clearTimeout(el._t);el._t=setTimeout(()=>{el.style.display='none'},2200);
+  }
+ };
+});
 
 // Start game loop
 loop();

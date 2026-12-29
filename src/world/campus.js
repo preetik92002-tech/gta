@@ -248,6 +248,41 @@ export function stepGate(k){
  gateState.ang+=(tgt-gateState.ang)*Math.min(1,.12*k);
  gateL.rotation.y=-gateState.ang;gateR.rotation.y=gateState.ang;
 }
+// Metro-style Face Recognition Turnstile Gates on both entrance lanes (z = 1.5)
+export const faceGates=[-12.5,12.5].map(gx=>{
+ const grp=new THREE.Group();grp.position.set(gx,0,1.5);
+ const steel=new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:.3,metalness:.75});
+ const dark=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.5});
+ const ledM=new THREE.MeshBasicMaterial({color:0x38bdf8});
+ const flapM=new THREE.MeshStandardMaterial({color:0xef4444,transparent:true,opacity:.65,roughness:.1});
+ [-1.25,1.25].forEach(ox=>{
+  const pod=new THREE.Mesh(new THREE.BoxGeometry(.38,1.05,1.7),steel);pod.position.set(ox,.52,0);pod.castShadow=true;grp.add(pod);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(.4,0.08,1.74),dark);top.position.set(ox,1.08,0);grp.add(top);
+ });
+ // Face scanner kiosk on right pedestal
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.55,8),dark);post.position.set(1.25,1.35,.4);grp.add(post);
+ const camBox=new THREE.Mesh(new THREE.BoxGeometry(.36,.44,.08),dark);camBox.position.set(1.25,1.62,.42);camBox.rotation.x=-.2;grp.add(camBox);
+ const screen=new THREE.Mesh(new THREE.PlaneGeometry(.28,.34),ledM);screen.position.set(1.25,1.62,.47);screen.rotation.x=-.2;grp.add(screen);
+ const flapL=new THREE.Mesh(new THREE.BoxGeometry(.95,.85,.05),flapM);flapL.position.set(-.55,.55,0);grp.add(flapL);
+ const flapR=new THREE.Mesh(new THREE.BoxGeometry(.95,.85,.05),flapM);flapR.position.set(.55,.55,0);grp.add(flapR);
+ scene.add(grp);
+ return{x:gx,z:1.5,grp,flapL,flapR,ledM,openT:0,scannedCD:0};
+});
+export function stepFaceGates(k,px,pz,wanted){
+ faceGates.forEach(fg=>{
+  const d=Math.hypot(px-fg.x,pz-fg.z);
+  if(d<3.2&&fg.scannedCD<=0){
+   fg.openT=140;fg.scannedCD=220;
+   fg.ledM.color.setHex(wanted>0?0xef4444:0x22c55e);
+   fg.onScan&&fg.onScan(wanted>0);
+  }
+  if(fg.scannedCD>0)fg.scannedCD-=k;
+  if(fg.openT>0){fg.openT-=k;if(fg.openT<=0)fg.ledM.color.setHex(0x38bdf8)}
+  const open=fg.openT>0?1:0;
+  fg.flapL.position.x+=((open?-1.05:-.55)-fg.flapL.position.x)*.18*k;
+  fg.flapR.position.x+=((open?1.05:.55)-fg.flapR.position.x)*.18*k;
+ });
+}
 // parked cars (decor)
 [[-175,-62],[-168,-62],[-161,-62],[-154,-62],[-147,-62],[-175,-50],[-168,-50],[-161,-50],[-154,-50]].forEach((p,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(2,1.2,4),new THREE.MeshStandardMaterial({color:[0xffffff,0x2255aa,0xcc2222,0x222222][i%4]}));m.position.set(p[0],.7,p[1]);scene.add(m)});
 // trees: procedural and realistic. Bark texture, curved tapering trunks, real branches, leaf-card canopies (alpha textured, per-cluster colour),
