@@ -111,12 +111,12 @@ function speakAttempt(sh,myToken,attempt){
  const hiList=Array.isArray(S.VOICE_LIST_HI)?S.VOICE_LIST_HI:[];
  const enList=Array.isArray(S.VOICE_LIST_EN)?S.VOICE_LIST_EN:[];
  const candidates=[...hiList,...enList].filter(v=>v&&!S.FAILED_VOICES.has(v.name));
- const chosen=candidates[0]||S.VOICE||null;
+ const chosen=S.FIXED_VOICE||candidates[0]||S.VOICE||null;
  const isHi=chosen?/^hi/i.test(chosen.lang):S.VOHI;
  const spoken=isHi?sh.vo:sh.sub;
  const u=new SpeechSynthesisUtterance(spoken);
- if(chosen){u.voice=chosen;u.lang=chosen.lang}else u.lang='en-IN';
- u.rate=isHi?.97:1.01;u.pitch=isHi?.94:.9;u.volume=1;
+ if(chosen){u.voice=chosen;u.lang=chosen.lang}else u.lang='hi-IN';
+ u.rate=1.0;u.pitch=1.0;u.volume=1;
  cin.utt=u;window.__cinUtt=u;
  cin.curTL=buildTL(spoken,isHi,u.rate);cin.estSpeak=Math.max(cin.estSpeak,cin.curTL.estDur);
  S.VOICELABEL=(chosen?chosen.lang.toUpperCase()+(chosen.localService?'':' · NET'):'DEFAULT');
