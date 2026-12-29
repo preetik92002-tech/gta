@@ -264,20 +264,20 @@ export function stepGuardPatrol(k){
   sfx('whistle');say('Guard Patrol Jeep: '+en,220);shout(en,hi,false);
  }
 }
-// ---------- pedestrians & teachers ----------
+// ---------- pedestrians & teachers (10 unique: 5 male + 5 female, first 4 are teachers) ----------
 export const peds=[];const cols=[0x3d5a80,0xa23e48,0x5b8a72,0xc9a227,0x6d597a,0xe5e5e5,0x2f4858,0xb56576,0x8a5a44,0x4a6fa5];
-export function rpt(){let x,z;do{x=(Math.random()-.5)*300;z=-52+Math.random()*52}while(blocked(x,z,2)||inHall(x,z,3));return[x,z]}
-for(let i=0;i<28;i++){const isTeacher=i<6;const m=person({shirt:isTeacher?0x2b3a4a:cols[i%cols.length],female:Math.random()<.4,long:isTeacher||Math.random()<.3,bag:!isTeacher&&Math.random()<.65,lanyard:true,glasses:isTeacher||Math.random()<.18,vest:isTeacher});const[x,z]=rpt();m.position.set(x,0,z);peds.push({m,tx:x,tz:z,down:0,role:isTeacher?'teacher':'student'})}
+export function rpt(){let x,z;do{x=(Math.random()-.5)*260;z=-52+Math.random()*52}while(blocked(x,z,2)||inHall(x,z,3));return[x,z]}
+for(let i=0;i<10;i++){const isTeacher=i<4;const m=person({shirt:isTeacher?0x2b3a4a:cols[i%cols.length],female:i%2===1,long:isTeacher||Math.random()<.3,bag:!isTeacher&&Math.random()<.65,lanyard:true,glasses:isTeacher||Math.random()<.18,vest:isTeacher});const[x,z]=rpt();m.position.set(x,0,z);peds.push({m,tx:x,tz:z,down:0,role:isTeacher?'teacher':'student'})}
 
-// ---------- incoming students: 8 unique students who walk in, show face at Metro turnstile (x=+-12.5, z=1.5), and enter campus ----------
+// ---------- incoming students: 4 unique students (2 male + 2 female) who scan face at Metro turnstile ----------
 export const arrivingPeds=[];
-for(let i=0;i<8;i++){
+for(let i=0;i<4;i++){
  const side=i%2===0?-1:1,lane=side*12.5;
  const m=person({shirt:cols[(i+3)%cols.length],female:i%2===1,long:true,bag:true,lanyard:true});
- m.position.set(side*(3.2+(i%3)*1.2),0,11.5+i*1.8);
+ m.position.set(side*(3.2+i*1.1),0,11.5+i*2.4);
  arrivingPeds.push({m,side,lane,wp:0,scanT:0,down:0});
 }
-// ---------- cafe friends: hang out at cafes and ask for treats ("chal kuch khila be") ----------
+// ---------- cafe friends: 4 unique friends (2 male + 2 female) at cafes ----------
 const FRIEND_LINES=[
  ['Chal kuch khila be! Subah se sirf paani piya hai!','चल कुछ खिला बे! सुबह से सिर्फ पानी पिया है!'],
  ['Oye treat de yaar! Chal kuch khila be!','ओए ट्रीट दे यार! चल कुछ खिला बे!'],
@@ -288,9 +288,7 @@ export const friends=[
  {name:'Rohan',x:-122,z:-10,fem:false,shirt:0xe07a5f},
  {name:'Priya',x:-60,z:-4,fem:true,shirt:0x81b29a},
  {name:'Aman',x:128,z:-6,fem:false,shirt:0x3d405b},
- {name:'Kabir',x:152,z:-30,fem:false,shirt:0xf2cc8f},
- {name:'Sneha',x:-93,z:-6,fem:true,shirt:0xb56576},
- {name:'Vikram',x:-162,z:-98,fem:false,shirt:0x457b9d}
+ {name:'Sneha',x:-93,z:-6,fem:true,shirt:0xb56576}
 ].map(f=>{
  const m=person({shirt:f.shirt,female:f.fem,long:true,bag:true,lanyard:true});
  m.position.set(f.x,0,f.z);m.rotation.y=0;
