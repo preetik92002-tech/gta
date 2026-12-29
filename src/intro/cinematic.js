@@ -125,7 +125,7 @@ function speakAttempt(sh,myToken,attempt){
  const fallback=reason=>{
   if(settled||cin.token!==myToken||cin.phase!=='speak')return;
   settled=true;
-  if(chosen&&reason!=='interrupted'&&reason!=='canceled'){S.FAILED_VOICES.add(chosen.name);pickVoice()}
+  if(chosen&&reason!=='interrupted'&&reason!=='canceled'){S.FAILED_VOICES.add(chosen.name);S.FIXED_VOICE=null;pickVoice()}
   if(attempt<3&&reason!=='interrupted'&&reason!=='canceled'){
    S.VOICELABEL='RETRY '+(attempt+2);updateCinMeta();
    cinTimer(()=>speakAttempt(sh,myToken,attempt+1),60);

@@ -10,16 +10,15 @@ export const MALE_VOICE_RE=/madhur|hemant|prabhat|ravi|arjun|male|man|david|mark
 export function rankVoice(v,langRe,genRe){
  if(!langRe.test(v.lang))return -1;
  let s=1;
- // Strongly prefer natural/neural Hindi (hi-IN) & Indian English (en-IN) voices over robotic legacy SAPI voices
- if(/^hi[-_]IN/i.test(v.lang))s+=40;
- else if(/^hi/i.test(v.lang))s+=30;
+ // Prefer reliable local/offline voices first so Web Speech never hangs silently, while prioritizing hi-IN & en-IN
+ if(v.localService)s+=22;
+ if(/^hi[-_]IN/i.test(v.lang))s+=35;
+ else if(/^hi/i.test(v.lang))s+=26;
  else if(/^en[-_]IN/i.test(v.lang))s+=20;
- if(/natural|neural|google हिन्दी/i.test(v.name))s+=35;
- if(/madhur/i.test(v.name))s+=18;
- else if(/swara|prabhat|neerja/i.test(v.name))s+=14;
- if(/hemant|kalpana|ravi|heera/i.test(v.name))s-=12;
+ if(/natural|neural|google हिन्दी/i.test(v.name))s+=16;
+ if(/madhur|swara|prabhat|neerja|hemant|kalpana|ravi|heera/i.test(v.name))s+=8;
  if(S.FAILED_VOICES.has(v.name))s-=100;
- if(/google/i.test(v.name))s+=6;
+ if(/google/i.test(v.name))s+=5;
  if(genRe&&genRe.test(v.name))s+=4;
  return s}
 export function pickVoice(){if(!('speechSynthesis' in window)){S.VOICELABEL='TIMED (NO TTS)';return}
