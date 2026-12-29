@@ -24,6 +24,14 @@ const bmPos=e=>{const r0=bmc.getBoundingClientRect();return b2w((e.clientX-r0.le
 
 
 export function initBigMap() {
+  const miniEl = $('mini');
+  if (miniEl) {
+    miniEl.title = 'Click to open Big Map & mark destination (M)';
+    miniEl.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!S.introOn && !S.paused) toggleMap(true);
+    });
+  }
   bmc.addEventListener('mousemove',e=>{S.bmHover=bmPos(e)});
   bmc.addEventListener('click',e=>{const w=bmPos(e),near=S.pins.findIndex(p=>Math.hypot(p.x-w.x,p.z-w.z)<7);
    if(near>=0){S.pins.splice(near,1);say('Pin hata diya.',60)}else{if(S.pins.length>=5)S.pins.shift();S.pins.push({x:w.x,z:w.z});sfx('pop');say('Pin laga diya! Neeli roshni door se dikhegi.',90)}syncPins()});
