@@ -50,7 +50,7 @@ export const pickups=[[-40,-30],[40,-30],[-100,-30],[110,-22],[0,-62],[-30,10],[
 // ---------- PUBG-style ground loot: Clothes, Bags, and Food/Drinks ----------
 const LOOT_DEFS=[
  {kind:'cloth',name:'Black Hoodie',x:-18,z:2,col:0x1e222b,beam:0xd966ff},
- {kind:'cloth',name:'IIT Varsity Jacket',x:18,z:-24,col:0x1c4a35,beam:0xd966ff},
+ {kind:'cloth',name:'Campus Varsity Jacket',x:18,z:-24,col:0x1c4a35,beam:0xd966ff},
  {kind:'cloth',name:'Desi Kurta',x:-85,z:-22,col:0xf4a261,beam:0xd966ff},
  {kind:'cloth',name:'Lab Coat',x:55,z:-56,col:0xf8f9fa,beam:0xd966ff},
  {kind:'bag',name:'Backpack Lv.1',lv:1,max:6,x:-24,z:-12,col:0x3b82f6,beam:0x38bdf8},
@@ -76,15 +76,15 @@ export function collectLoot(it){
   S.outfit=it.name;
   if(player.userData.mat)player.userData.mat.color.setHex(it.col);
   if(player.userData.glb)player.userData.glb.mats.forEach(m=>{if(m.color)m.color.setHex(it.col).lerp(new THREE.Color(0xffffff),.35)});
-  say('PUBG Loot: '+it.name+' pehen liya! Swag +100.',140);
+  say(it.name+' pehen liya! Swag +100.',140);
  }else if(it.kind==='bag'){
   if(it.lv>S.bagLv){S.bagLv=it.lv;S.maxHeal=it.max}
   S.healItems=Math.min(S.maxHeal,S.healItems+1);
-  say('PUBG Loot: '+it.name+' mila! Max Chai-Bandage: '+S.maxHeal,140);
+  say(it.name+' mila! Max Chai-Bandage: '+S.maxHeal,140);
  }else{
   S.hp=Math.min(100,S.hp+(it.hp||0));S.st=Math.min(100,S.st+(it.st||0));
   if(it.boost)S.boostT=Math.max(S.boostT,it.boost);
   if(it.money)S.money+=it.money;
-  say('PUBG Loot: '+it.name+'! HP +'+ (it.hp||0) + (it.boost?' + Energy Boost!':''),130);
+  say(it.name+'! HP +'+ (it.hp||0) + (it.boost?' + Energy Boost!':''),130);
  }
 }
