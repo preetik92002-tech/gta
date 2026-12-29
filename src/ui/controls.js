@@ -126,6 +126,7 @@ export function initControls() {
   $('resumeBtn').onclick=e=>{e.stopPropagation();setPaused(false)};
   $('backBtn').onclick=e=>{e.stopPropagation();backToMenu()};
   $('pauseBackBtn').onclick=e=>{e.stopPropagation();backToMenu()};
+  if($('helpBtn'))$('helpBtn').onclick=e=>{e.stopPropagation();$('help').classList.toggle('collapsed')};
   // Key input: supports both WASD and Arrow keys; P toggles Pause; Enter starts/skips intro
   addEventListener('keydown', e => {
     if (S.loading) return;
