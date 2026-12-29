@@ -145,14 +145,29 @@ export function stepDog(q,k){const g=q.dog,p=g.position,ch=q.chase&&!S.introOn,t
  if(ch&&dgDist<1.3&&!C.inCar&&S.state=='play'&&S.immune<=0)S.hp-=.25*k;
  const u=g.userData,sp2=Math.hypot(p.x-(u.lx??p.x),p.z-(u.lz??p.z))/Math.max(k,.001);u.lx=p.x;u.lz=p.z;u.ph+=Math.max(sp2,.03)*k*5;const A=Math.min(1,sp2*9);
  u.legs.forEach((l,i)=>{l.rotation.x=Math.sin(u.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.8*A});u.tail.rotation.z=Math.sin(performance.now()/90)*(ch?.8:.3)}
-export const SHOUTS=[['Ruko! Pakdo usse!','रुको! पकड़ो उसे!'],['Oye! Attendance dikha!','ओए! अटेंडेंस दिखा!'],['Stop right there, student!','रुको वहीं, स्टूडेंट!'],['Assignment copy karta hai?!','असाइनमेंट कॉपी करता है?!'],['ID card dikha warna fine!','आईडी कार्ड दिखा वरना फाइन!']];
-
-
-
+export const SHOUTS=[
+ ['Ruko! Pakdo usse!','रुको! पकड़ो उसे!'],
+ ['Oye! Attendance dikha!','ओए! अटेंडेंस दिखा!'],
+ ['Stop right there, student!','रुको वहीं, स्टूडेंट!'],
+ ['Assignment copy karta hai?!','असाइनमेंट कॉपी करता है?!'],
+ ['ID card dikha warna fine!','आईडी कार्ड दिखा वरना फाइन!'],
+ ['Director sahab ko call karun kya?!','डायरेक्टर साहब को कॉल करूं क्या?!'],
+ ['Bhaag mat! Hostel me bhi pakad lunga!','भाग मत! हॉस्टल में भी पकड़ लूंगा!']
+];
 const GUARD_LINES=[
  ['Beta aapki class kahan hai?','बेटा, आपकी क्लास कहाँ है?'],
  ['Attendance kitni hai tumhari?!','अटेंडेंस कितनी है तुम्हारी?!'],
- ['ID card dikha! Gate pass kahan hai?','आईडी कार्ड दिखा! गेट पास कहाँ है?']
+ ['ID card dikha! Gate pass kahan hai?','आईडी कार्ड दिखा! गेट पास कहाँ है?'],
+ ['Oye hero, gale me ID card kahan latka hai?!','ओए हीरो, गले में आईडी कार्ड कहाँ लटका है?!'],
+ ['Baal katwa ke aao, college hai ye Bollywood nahi!','बाल कटवा के आओ, कॉलेज है ये बॉलीवुड नहीं!'],
+ ['Hostel me jaake padhai kar, yahan kyun ghoom raha hai?!','हॉस्टल में जाके पढ़ाई कर, यहाँ क्यों घूम रहा है?!'],
+ ['Camera dekh raha hai, seedhe chalo!','कैमरा देख रहा है, सीधे चलो!']
+];
+const PATROL_SHOUTS=[
+ ['Attention students! Bina ID card ke ghoomna mana hai!','अटेंशन स्टूडेंट्स! बिना आईडी कार्ड के घूमना मना है!'],
+ ['Oye! 62 percent attendance wale, class me jaao warna fine!','ओए! बासठ परसेंट अटेंडेंस वाले, क्लास में जाओ वरना फाइन!'],
+ ['Canteen me samosa baad me khana, pehle lecture attend karo!','कैंटीन में समोसा बाद में खाना, पहले लेक्चर अटेंड करो!'],
+ ['Guard Patrol on duty! Director sahab sab dekh rahe hain!','गार्ड पेट्रोल ऑन ड्यूटी! डायरेक्टर साहब सब देख रहे हैं!']
 ];
 const TEACHER_LINES=[
  ['Attendance kitni hai tumhari?!','अटेंडेंस कितनी है तुम्हारी?!'],
@@ -215,6 +230,40 @@ export const guards=[
  guard([[40,-15],[110,-15],[110,-45],[40,-45]],true),
  guard([[-10,-95],[10,-95],[10,-101],[-10,-101]]),
  guard([[135,-64],[175,-64],[175,-60],[135,-60]])];
+
+// ---------- Guard Security Patrol Vehicle with flashing siren + megaphone voice-over ----------
+export const guardPatrol=(()=>{
+ const g=new THREE.Group();
+ const bm=new THREE.MeshStandardMaterial({color:0x1e3a8a,roughness:.35,metalness:.25});
+ const wm=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.35});
+ const gm=new THREE.MeshStandardMaterial({color:0x7aa8c8,roughness:.12,metalness:.6});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(2.15,.65,4.4),bm);base.position.y=.65;g.add(base);
+ const cab=new THREE.Mesh(new THREE.BoxGeometry(1.9,.65,2.2),wm);cab.position.set(0,1.25,-.1);g.add(cab);
+ const win=new THREE.Mesh(new THREE.BoxGeometry(1.94,.42,1.9),gm);win.position.set(0,1.26,-.1);g.add(win);
+ const ledR=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.24),new THREE.MeshBasicMaterial({color:0xff2222}));ledR.position.set(-.32,1.65,-.1);g.add(ledR);
+ const ledB=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.24),new THREE.MeshBasicMaterial({color:0x2288ff}));ledB.position.set(.32,1.65,-.1);g.add(ledB);
+ addWheels(g,[[-1.08,1.38],[1.08,1.38],[-1.08,-1.38],[1.08,-1.38]],.42,.28);
+ const drv=person({shirt:0x1f55c4,cap:0x1f55c4,mustache:true});drv.position.set(-.35,.32,.1);g.add(drv);
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ const pts=[[-12.5,-8],[-12.5,-54],[46,-54],[46,-16],[12.5,-16],[12.5,-8]];
+ g.position.set(pts[0][0],0,pts[0][1]);scene.add(g);
+ return{m:g,pts,i:1,ledR,ledB,shoutCD:0};
+})();
+export function stepGuardPatrol(k){
+ const gp=guardPatrol,p=gp.m.position,t=gp.pts[gp.i];
+ const dx=t[0]-p.x,dz=t[1]-p.z,dd=Math.hypot(dx,dz);
+ if(dd<1.4){gp.i=(gp.i+1)%gp.pts.length}
+ else{const an=Math.atan2(dx,dz);p.x+=Math.sin(an)*.11*k;p.z+=Math.cos(an)*.11*k;gp.m.rotation.y=an}
+ const fl=Math.floor(performance.now()/220)%2===0;
+ gp.ledR.material.color.setHex(fl?0xff2222:0x330808);
+ gp.ledB.material.color.setHex(fl?0x081833:0x2288ff);
+ const now=performance.now();
+ if(!S.introOn&&S.state==='play'&&d2(p,player.position)<16&&now>gp.shoutCD){
+  gp.shoutCD=now+11000;
+  const[en,hi]=pick(PATROL_SHOUTS);
+  sfx('whistle');say('Guard Patrol Jeep: '+en,220);shout(en,hi,false);
+ }
+}
 // ---------- pedestrians & teachers ----------
 export const peds=[];const cols=[0x3d5a80,0xa23e48,0x5b8a72,0xc9a227,0x6d597a,0xe5e5e5,0x2f4858,0xb56576,0x8a5a44,0x4a6fa5];
 export function rpt(){let x,z;do{x=(Math.random()-.5)*300;z=-52+Math.random()*52}while(blocked(x,z,2)||inHall(x,z,3));return[x,z]}
