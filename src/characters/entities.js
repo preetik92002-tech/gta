@@ -220,14 +220,13 @@ export const peds=[];const cols=[0x3d5a80,0xa23e48,0x5b8a72,0xc9a227,0x6d597a,0x
 export function rpt(){let x,z;do{x=(Math.random()-.5)*300;z=-52+Math.random()*52}while(blocked(x,z,2)||inHall(x,z,3));return[x,z]}
 for(let i=0;i<28;i++){const isTeacher=i<6;const m=person({shirt:isTeacher?0x2b3a4a:cols[i%cols.length],female:Math.random()<.4,long:isTeacher||Math.random()<.3,bag:!isTeacher&&Math.random()<.65,lanyard:true,glasses:isTeacher||Math.random()<.18,vest:isTeacher});const[x,z]=rpt();m.position.set(x,0,z);peds.push({m,tx:x,tz:z,down:0,role:isTeacher?'teacher':'student'})}
 
-// ---------- incoming students walking in through Main Gate into campus ----------
+// ---------- incoming students: 8 unique students who walk in, show face at Metro turnstile (x=+-12.5, z=1.5), and enter campus ----------
 export const arrivingPeds=[];
-for(let i=0;i<10;i++){
- const lane=i%2===0?-4.6:4.6;
+for(let i=0;i<8;i++){
+ const side=i%2===0?-1:1,lane=side*12.5;
  const m=person({shirt:cols[(i+3)%cols.length],female:i%2===1,long:true,bag:true,lanyard:true});
- const sz=15+i*2.2;
- m.position.set(lane+(Math.random()-.5)*1.2,0,sz);
- arrivingPeds.push({m,lane,wp:0,down:0});
+ m.position.set(side*(3.2+(i%3)*1.2),0,11.5+i*1.8);
+ arrivingPeds.push({m,side,lane,wp:0,scanT:0,down:0});
 }
 // ---------- cafe friends: hang out at cafes and ask for treats ("chal kuch khila be") ----------
 const FRIEND_LINES=[

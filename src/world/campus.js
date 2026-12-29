@@ -297,13 +297,16 @@ export const faceGates=[-12.5,12.5].map(gx=>{
  scene.add(grp);
  return{x:gx,z:1.5,grp,flapL,flapR,ledM,openT:0,scannedCD:0};
 });
-export function stepFaceGates(k,px,pz,wanted){
+export function stepFaceGates(k,px,pz,wanted,students=[]){
  faceGates.forEach(fg=>{
   const d=Math.hypot(px-fg.x,pz-fg.z);
+  const stuNear=students.some(ap=>Math.hypot(ap.m.position.x-fg.x,ap.m.position.z-fg.z)<2.6);
   if(d<3.2&&fg.scannedCD<=0){
    fg.openT=140;fg.scannedCD=220;
    fg.ledM.color.setHex(wanted>0?0xef4444:0x22c55e);
    fg.onScan&&fg.onScan(wanted>0);
+  }else if(stuNear&&fg.openT<30){
+   fg.openT=75;fg.ledM.color.setHex(0x22c55e);
   }
   if(fg.scannedCD>0)fg.scannedCD-=k;
   if(fg.openT>0){fg.openT-=k;if(fg.openT<=0)fg.ledM.color.setHex(0x38bdf8)}

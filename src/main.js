@@ -152,13 +152,18 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
    if(S.keys.Space&&player.position.y<=gy+.04)S.vy=.25;S.vy-=.012*k;player.position.y=Math.max(gy,player.position.y+S.vy*k);if(player.position.y<=gy+.001)S.vy=0;
   }
   peds.forEach(p=>stepPed(p,k,1));
-  arrivingPeds.forEach(ap=>{
+  arrivingPeds.forEach((ap,idx)=>{
    const p=ap.m.position;
    if(!gateState.open&&p.z>6.5&&p.z<9.2)return;
-   const tz=ap.wp===0?5:-48,tx=ap.lane+(ap.wp===1?(ap.lane<0?-7.5:7.5):0);
+   if(ap.scanT>0){ap.scanT-=k;ap.m.rotation.y=Math.PI;return}
+   const pts=[[ap.side*4.5,5.5],[ap.lane,2.6],[ap.lane,-48]];
+   const[tx,tz]=pts[ap.wp];
    const dx=tx-p.x,dz=tz-p.z,dd=Math.hypot(dx,dz);
-   if(dd<1.4){if(ap.wp===0)ap.wp=1;else{p.set(ap.lane+(Math.random()-.5)*1.2,0,16+Math.random()*6);ap.wp=0}}
-   else{const an=Math.atan2(dx,dz);mvp(ap.m,Math.sin(an)*.045*k,Math.cos(an)*.045*k);ap.m.rotation.y=an}
+   if(dd<1.1){
+    if(ap.wp===1)ap.scanT=42;
+    if(ap.wp<2)ap.wp++;
+    else{p.set(ap.side*(3.2+(idx%3)*1.2),0,12+idx*1.6);ap.wp=0}
+   }else{const an=Math.atan2(dx,dz);mvp(ap.m,Math.sin(an)*.048*k,Math.cos(an)*.048*k);ap.m.rotation.y=an}
   });
   if(!C.inCar){resolveCharCollisions();friends.forEach(fr=>{if(d2(fr.m.position,player.position)<4.5)greetFriend(fr,false)})}
   guards.forEach(g=>{const p=g.m.position;if(g.down>0){if(--g.down==0){g.m.rotation.x=0;p.y=0;g.hp=60;if(g.dog)g.dog.visible=true}return}
@@ -180,7 +185,7 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
   if(S.hp<=0){S.state='lose';C.inCar=false;player.visible=true;banner('WASTED','#ff3333');say('Attendance short ho gayi. E = retry',99999)}
  }
  stepGate(k);
- stepFaceGates(k,player.position.x,player.position.z,S.wanted);
+ stepFaceGates(k,player.position.x,player.position.z,S.wanted,arrivingPeds);
  highwayTraffic.forEach(t=>{
   t.m.position.x+=t.dir*t.sp*k;
   if(t.dir===1&&t.m.position.x>245)t.m.position.x=-245;

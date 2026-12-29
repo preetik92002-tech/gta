@@ -90,21 +90,21 @@ function rbApply(){const R=RB.roster;if(!R||!RB.anims.male||!RB.anims.female)ret
  const pM=R.males[0],pF=R.females[0];
  const loadedM=R.males.slice(1).filter(n=>RB.gl[n]),loadedF=R.females.slice(1).filter(n=>RB.gl[n]),loadedG=R.guards.filter(n=>RB.gl[n]);
  guards.forEach((q,i)=>{if(q.m.userData.glb)return;const n=RB.gl[R.guards[i%R.guards.length]]?R.guards[i%R.guards.length]:loadedG[i%Math.max(1,loadedG.length)];if(n&&RB.gl[n])rbGlb(q.m,n)});
- const applyNpc=(m,i)=>{
+ const applyNpc=(m,i,strictUnique=false)=>{
   if(m.userData.glb)return;
   const fem=m.userData.female,pool=fem?loadedF:loadedM,raw=(fem?R.females:R.males).slice(1);
   if(!pool.length)return;
   const pref=raw[i%raw.length];
-  const n=(pref&&pref!==pM&&pref!==pF&&RB.gl[pref])?pref:pool[i%pool.length];
+  const n=(pref&&pref!==pM&&pref!==pF&&RB.gl[pref])?pref:(strictUnique?null:pool[i%pool.length]);
   if(n&&RB.gl[n]&&rbGlb(m,n)){
    const tints=[0xffffff,0xffe4e6,0xdbeafe,0xdcfce7,0xfef3c7,0xf3e8ff,0xe2e8f0];
    const t=new THREE.Color(tints[i%tints.length]);
    m.userData.glb.mats.forEach(mt=>{if(mt.color)mt.color.multiply(t)});
   }
  };
- peds.forEach((p,i)=>applyNpc(p.m,i));
- arrivingPeds.forEach((ap,i)=>applyNpc(ap.m,i+5));
- friends.forEach((fr,i)=>applyNpc(fr.m,i+2));
+ peds.forEach((p,i)=>applyNpc(p.m,i,false));
+ arrivingPeds.forEach((ap,i)=>applyNpc(ap.m,Math.floor(i/2),true));
+ friends.forEach((fr,i)=>applyNpc(fr.m,i+4,true));
  playerRB();if(!S.seatsDone&&(RB.done||Object.keys(RB.gl).length>=28)){S.seatsDone=true;populateSeats()}}
 export const seated=[];
 function spawnSeated(name,x,z,ry,clip,drop){const src=RB.gl[name],clips=RB.anims[/Female/.test(name)?'female':'male'];if(!src||!clips)return false;let c=THREE.AnimationClip.findByName(clips,clip);if(!c)return false;
