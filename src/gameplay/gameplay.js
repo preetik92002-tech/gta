@@ -70,16 +70,39 @@ export const lootItems=LOOT_DEFS.map(d=>{
  g.position.set(d.x,(d.y||0)+.45,d.z);scene.add(g);
  return{...d,m:g,t:0,baseY:(d.y||0)+.45};
 });
+let wearJacket=null,wearBag=null;
+function attachGear(kind,col,lv=1){
+ const G=player.userData.glb,host=(G&&G.bones&&G.bones.spine)||player.userData.limbs.rig;
+ if(!host)return;
+ const isGlb=!!(G&&G.bones&&G.bones.spine);
+ if(kind==='cloth'){
+  if(wearJacket&&wearJacket.parent)wearJacket.parent.remove(wearJacket);
+  const j=new THREE.Group(),jm=new THREE.MeshStandardMaterial({color:col,roughness:.65});
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(.44,.48,.27),jm);torso.castShadow=true;j.add(torso);
+  const collar=new THREE.Mesh(new THREE.BoxGeometry(.26,.09,.28),new THREE.MeshStandardMaterial({color:col===0x1c4a35?0xe8bf55:0x111827,roughness:.5}));collar.position.y=.24;j.add(collar);
+  [-.26,.26].forEach(sx=>{const sl=new THREE.Mesh(new THREE.CylinderGeometry(.07,.06,.34,8),jm);sl.position.set(sx,.06,0);sl.rotation.z=sx<0?.22:-.22;j.add(sl)});
+  if(isGlb){j.scale.setScalar(1.0);j.position.set(0,.04,0)}else{j.position.set(0,.36,0)}
+  host.add(j);wearJacket=j;
+ }else if(kind==='bag'){
+  if(wearBag&&wearBag.parent)wearBag.parent.remove(wearBag);
+  const b=new THREE.Group(),bm=new THREE.MeshStandardMaterial({color:col,roughness:.6});
+  const pack=new THREE.Mesh(new THREE.BoxGeometry(.32+lv*.03,.38+lv*.03,.16+lv*.02),bm);pack.castShadow=true;b.add(pack);
+  const pocket=new THREE.Mesh(new THREE.BoxGeometry(.24,.16,.06),new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.7}));pocket.position.set(0,-.08,-.1);b.add(pocket);
+  if(isGlb){b.position.set(0,.04,-.18)}else{b.position.set(0,.36,-.2)}
+  host.add(b);wearBag=b;
+ }
+}
 export function collectLoot(it){
  it.m.visible=false;it.t=2400;sfx('pop');
  if(it.kind==='cloth'){
   S.outfit=it.name;
   if(player.userData.mat)player.userData.mat.color.setHex(it.col);
-  if(player.userData.glb)player.userData.glb.mats.forEach(m=>{if(m.color)m.color.setHex(it.col).lerp(new THREE.Color(0xffffff),.35)});
+  attachGear('cloth',it.col);
   say(it.name+' pehen liya! Swag +100.',140);
  }else if(it.kind==='bag'){
   if(it.lv>S.bagLv){S.bagLv=it.lv;S.maxHeal=it.max}
   S.healItems=Math.min(S.maxHeal,S.healItems+1);
+  attachGear('bag',it.col,it.lv);
   say(it.name+' mila! Max Chai-Bandage: '+S.maxHeal,140);
  }else{
   S.hp=Math.min(100,S.hp+(it.hp||0));S.st=Math.min(100,S.st+(it.st||0));
