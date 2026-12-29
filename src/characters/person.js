@@ -114,4 +114,4 @@ export function animP(g,k){const u=g.userData,l=u.limbs;if(u.glb){animGLB(g,k);r
   }
  }
 }
-export function mvp(o,dx,dz){if(!blocked(o.position.x+dx,o.position.z,.6))o.position.x+=dx;if(!blocked(o.position.x,o.position.z+dz,.6))o.position.z+=dz;o.position.x=Math.max(-LIM,Math.min(LIM,o.position.x));o.position.z=Math.max(-LIM,Math.min(LIM,o.position.z))}
+export function mvp(o,dx,dz){const y=o.position.y||0;if(!blocked(o.position.x+dx,o.position.z,.6,y))o.position.x+=dx;if(!blocked(o.position.x,o.position.z+dz,.6,y))o.position.z+=dz;o.position.x=Math.max(-LIM,Math.min(LIM,o.position.x));o.position.z=Math.max(-LIM,Math.min(LIM,o.position.z))}

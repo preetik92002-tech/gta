@@ -59,7 +59,7 @@ function hbld(kind,x,z,w,d,h,o={}){
  const fb=(k,bw,bh,bd,px,py,pz)=>{const g=new THREE.BoxGeometry(bw,bh,bd);g.translate(px,py,pz);(F[k]=F[k]||[]).push(g)};
  const wall=(x0,z0,x1,z1,t,hh=H)=>{const ww=Math.abs(x1-x0),dd=Math.abs(z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;if(ww<.01||dd<.01)return;
   const m=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),t=='ext'?(ext||tm(brickTex,Math.max(ww,dd)/6,hh/5)):IM.plaster);
-  m.position.set(cx,hh/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);boxes.push({x:cx,z:cz,w:ww,d:dd,rot:0,solid:true})};
+  m.position.set(cx,hh/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);boxes.push({x:cx,z:cz,w:ww,d:dd,rot:0,solid:true,yTop:t==='in'?hh:0})};
  const sign=(txt,sw,sh,bg,fg,px,py,pz,ry)=>{const[c,g]=cv(512,Math.round(512*sh/sw));g.fillStyle=typeof bg=='number'?'#'+bg.toString(16).padStart(6,'0'):bg;g.fillRect(0,0,c.width,c.height);g.strokeStyle=fg;g.lineWidth=5;g.strokeRect(6,6,c.width-12,c.height-12);g.fillStyle=fg;g.font='bold '+Math.floor(c.height*.5)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,c.width/2,c.height/2+2,c.width-30);const m=new THREE.Mesh(new THREE.PlaneGeometry(sw,sh),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(px,py,pz);m.rotation.y=ry;scene.add(m)};
  const desk=(px,pz)=>{fb('wood',.9,.06,.5,px,.75,pz);fb('metal',.06,.72,.06,px-.4,.37,pz);fb('metal',.06,.72,.06,px+.4,.37,pz);fb('wood',.9,.05,.32,px,.45,pz+.55)};
  // exterior shell, front door facing south (+z)
@@ -105,11 +105,30 @@ function hbld(kind,x,z,w,d,h,o={}){
   for(let lx=ix0+2;lx<ix1-2;lx+=11){if(Math.abs(lx-x)<gw/2+1.8)continue;fb('metal',.5,1.8,.6,lx,.9,izs-.4);fb('metal',.5,1.8,.6,lx+.55,.9,izs-.4)}   // lockers along the corridor wall (clear of front entrance)
   fb('screen',.5,1.1,.5,ix0+1,.55,zp+.5);fb('metal',.5,.2,.5,ix0+1,1.2,zp+.5);   // water cooler
   fb('dark',2,.45,.6,ix1-3,.25,zp+.6);fb('dark',2,.45,.6,ix0+5,.25,zp+.6);   // corridor benches
+  // Walkable staircase + Floor 2 mezzanine inside Academic Block A & B
+  const csx0=ix1-4.8,csx1=ix1-.8,csz0=izs-7.8,csz1=izs-1.2,cfh=3.8;
+  for(let st=0;st<12;st++){const f=(st+.5)/12,sy=f*cfh,sz=csz1-(csz1-csz0)*f;fb('metal',3.6,.22,(csz1-csz0)/11,(csx0+csx1)/2,sy-.1,sz)}
+  elevs.push({type:'stair',x0:csx0-.4,x1:csx1+.4,z0:csz0-.4,z1:csz1+.4,y0:.12,y1:cfh});
+  fb('wood',w-2*T,.24,5.2,x,cfh-.12,izn+2.8);
+  fb('metal',w-2*T,.95,.08,x,cfh+.48,izn+5.4);
+  for(let dx=ix0+5;dx<ix1-6;dx+=8){fb('wood',2.2,.08,1,dx,cfh+.76,izn+2.2);fb('metal',.08,.72,.08,dx-.9,cfh+.37,izn+2.2);fb('metal',.08,.72,.08,dx+.9,cfh+.37,izn+2.2)}
+  sign('FLOOR 2  •  PROJECT LABS & SEMINAR DECK',9,.7,0x1c4a35,'#ffe9a8',x,cfh+2.2,izn+5.35,0);
+  elevs.push({type:'slab',x0:ix0,x1:ix1,z0:izn,z1:izn+5.8,y:cfh});
  }
  if(kind=='library'){
   for(let row=0;row<3;row++){const sz=izn+2.2+row*4.8;for(let sx=ix0+6;sx<ix1-4;sx+=12){fb('wood',9,2.3,.5,sx,1.15,sz);for(let lv=0;lv<3;lv++)fb('book',8.6,.42,.44,sx,.5+lv*.7,sz+.04)}}
   for(const side of[-1,1])for(let k=1;k<=3;k++){const tx=x+side*k*7.5,tz=izs-4.2;fb('wood',3,.06,1.2,tx,.76,tz);fb('metal',.08,.72,.08,tx-1.3,.37,tz);fb('metal',.08,.72,.08,tx+1.3,.37,tz);fb('dark',.5,.45,.5,tx-.6,.25,tz+1);fb('dark',.5,.45,.5,tx+.6,.25,tz+1)}
-  fb('wood',5,1.1,1,xr-7,.55,izs-2.2);fb('screen',.6,.4,.05,xr-7,1.3,izs-2.4);lights(izn+3,izs-1,6)}
+  fb('wood',5,1.1,1,xr-7,.55,izs-2.2);fb('screen',.6,.4,.05,xr-7,1.3,izs-2.4);
+  // Walkable staircase + Floor 2 reading mezzanine inside Central Library
+  const lsx0=ix0+.8,lsx1=ix0+4.8,lsz0=izs-8,lsz1=izs-1.2,lfh=3.8;
+  for(let st=0;st<12;st++){const f=(st+.5)/12,sy=f*lfh,sz=lsz1-(lsz1-lsz0)*f;fb('metal',3.6,.22,(lsz1-lsz0)/11,(lsx0+lsx1)/2,sy-.1,sz)}
+  elevs.push({type:'stair',x0:lsx0-.4,x1:lsx1+.4,z0:lsz0-.4,z1:lsz1+.4,y0:.12,y1:lfh});
+  fb('wood',w-2*T,.24,5.4,x,lfh-.12,izn+2.9);
+  fb('metal',w-2*T,.95,.08,x,lfh+.48,izn+5.6);
+  for(let sx=ix0+8;sx<ix1-6;sx+=11){fb('wood',6,1.8,.5,sx,lfh+.9,izn+1.2);fb('book',5.6,.4,.42,sx,lfh+1.3,izn+1.24)}
+  sign('FLOOR 2  •  SILENT STUDY & ARCHIVES',9,.7,0x1c4a35,'#ffe9a8',x,lfh+2.2,izn+5.55,0);
+  elevs.push({type:'slab',x0:ix0,x1:ix1,z0:izn,z1:izn+6,y:lfh});
+  lights(izn+3,izs-1,6)}
  if(kind=='canteen'){
   // Air-conditioned canteen + cafe (PSIT lists an "air conditioned hygienic canteen and cafeteria"); layout here is a game design, not a survey.
   const live=[['TANDOOR & SNACKS',0xb5541c],['SOUTH INDIAN',0x2f7d4f],['CHINESE & ROLLS',0x9c2f2f],['CHAI - SAMOSA - MAGGI',0x7a5a1c]];
@@ -163,6 +182,14 @@ function hbld(kind,x,z,w,d,h,o={}){
   fb('metal',w-2*T,.95,.08,x,fh+.48,izn+6.7);
   sign('FLOOR 2  •  EXAM CELL & PLACEMENT OFFICE',9,.7,0x1c4a35,'#ffe9a8',x,fh+2.2,izn+6.65,0);
   elevs.push({type:'slab',x0:ix0,x1:ix1,z0:izn,z1:izn+7.2,y:fh});
+  // Second flight of stairs (left side) climbing from Floor 2 (3.8m) to Floor 3 (7.4m)
+  const sx2a=x-15,sx2b=x-11,fh3=7.4;
+  for(let st=0;st<12;st++){const f=(st+.5)/12,sy=fh+f*(fh3-fh),sz=sz1-(sz1-sz0)*f;fb('metal',3.6,.22,(sz1-sz0)/11,(sx2a+sx2b)/2,sy-.1,sz)}
+  elevs.push({type:'stair',x0:sx2a-.4,x1:sx2b+.4,z0:sz0-.4,z1:sz1+.4,y0:fh,y1:fh3});
+  fb('wood',w-2*T,.24,6.5,x,fh3-.12,izn+3.5);
+  fb('metal',w-2*T,.95,.08,x,fh3+.48,izn+6.7);
+  sign('FLOOR 3  •  DEAN & CONFERENCE DECK',9,.7,0x1c4a35,'#ffe9a8',x,fh3+2.2,izn+6.65,0);
+  elevs.push({type:'slab',x0:ix0,x1:ix1,z0:izn,z1:izn+7.2,y:fh3});
   lights(rz+3,izs-1,7)}
  for(const k in F){const m=new THREE.Mesh(mergeGeometries(F[k]),IM[k]);if(k!='light'&&k!='screen'){m.castShadow=m.receiveShadow=true}scene.add(m)}
  halls.push({x,z:zs-Di/2,w,d:Di});if(o.label)places.push({name:o.label,x,z});mapRects.push({x,z,w,d,rot:0,col:o.color!=null?o.color:0xa4492f});
@@ -349,5 +376,5 @@ for(let i=0;i<70;i++){const x=(Math.random()-.5)*560,z=-250+Math.random()*255;if
 for(let i=0;i<10;i++){tree(-190+Math.random()*30,-20+Math.random()*25-30,Math.random()<.35?'narrow':'broad')}
 // ---------- collision ----------
 export const d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function blocked(x,z,m){for(const b of boxes){if(!b.solid)continue;const dx=x-b.x,dz=z-b.z,c=Math.cos(b.rot),s=Math.sin(b.rot);const lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<b.w/2+m&&Math.abs(lz)<b.d/2+m)return true}return false}
+export function blocked(x,z,m,curY=0){for(const b of boxes){if(!b.solid)continue;if(b.yTop&&curY>=b.yTop-.3)continue;const dx=x-b.x,dz=z-b.z,c=Math.cos(b.rot),s=Math.sin(b.rot);const lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<b.w/2+m&&Math.abs(lz)<b.d/2+m)return true}return false}
 export const LIM=280;

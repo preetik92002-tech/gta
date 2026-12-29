@@ -218,7 +218,7 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
   cam.position.set(cx,hy,cz);cam.lookAt(cx-Math.sin(S.yaw)*Math.cos(S.pitch),hy-Math.sin(S.pitch),cz-Math.cos(S.yaw)*Math.cos(S.pitch))}
  else{if(!C.inCar)player.visible=true;
   const tp=C.inCar?(C.veh||car).position:player.position,dd=S.dist*(S.ads&&!C.inCar?.55:1),off=C.inCar||S.hunter?0:S.shoulder*(S.ads?1.1:.9),rx=Math.cos(S.yaw)*off,rz=-Math.sin(S.yaw)*off;
-  const ox=Math.sin(S.yaw)*Math.cos(S.pitch)*dd,oz=Math.cos(S.yaw)*Math.cos(S.pitch)*dd,cf=camClip(tp.x+rx,tp.z+rz,tp.x+rx+ox,tp.z+rz+oz),cy0=(C.inCar?0:player.position.y)+2;let cyy=cy0+Math.sin(S.pitch)*dd*cf;if(S.indoor&&player.position.y<2.5)cyy=Math.min(cyy,3.25);
+  const ox=Math.sin(S.yaw)*Math.cos(S.pitch)*dd,oz=Math.cos(S.yaw)*Math.cos(S.pitch)*dd,cf=camClip(tp.x+rx,tp.z+rz,tp.x+rx+ox,tp.z+rz+oz),cy0=(C.inCar?0:player.position.y)+2;let cyy=cy0+Math.sin(S.pitch)*dd*cf;if(S.indoor)cyy=Math.min(cyy,player.position.y+3.2);
   const skx=S.shakeT>0?(Math.random()-.5)*.35:0,sky2=S.shakeT>0?(Math.random()-.5)*.25:0;cam.position.set(tp.x+rx+ox*cf+skx,cyy+sky2,tp.z+rz+oz*cf+skx);
   cam.lookAt(tp.x+rx,(C.inCar?1:player.position.y+1.5),tp.z+rz)}}
  if (S.msgT > 0 && --S.msgT == 0) $('msg').style.display = 'none';
