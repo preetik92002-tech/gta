@@ -11,7 +11,7 @@ A browser-based 3D parody open-world campus game built with **Three.js**, **Web 
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-blue?style=for-the-badge)](#quick-start-run-locally)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
 
-> **Disclaimer:** Fictional parody project. Characters, buildings, and events are purely satirical and not an official PSIT or IIT product.
+> **Disclaimer:** Purely fictional parody project. All characters, institutions, buildings, and events are works of fiction; any resemblance to real institutions or persons is coincidental.
 
 <br/>
 
