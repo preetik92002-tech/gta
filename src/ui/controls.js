@@ -92,10 +92,8 @@ export function triggerEmote(type) {
   if (S.introOn || S.state != 'play' || C.inCar) return;
   if (type === 'slap') { melee('slap'); S.emote = 'slap'; S.emoteT = 28; player.userData.emote = 'slap'; return; }
   S.emote = type; S.emoteT = 150; player.userData.emote = type;
-  const labels = { wave: 'Haath hilaya! (Wave)', clap: 'Taaliyan! (Clap)', dance: 'Full vibe dance!', shake: 'Handshake! Mil ke accha laga bhai!' };
   const nearFr = type === 'shake' && friends.find(fr => d2(player.position, fr.m.position) < 4.5);
-  if (nearFr) { greetFriend(nearFr, true); return; }
-  say(labels[type] || type, 90);
+  if (nearFr) greetFriend(nearFr, true);
 }
 
 // Reset run state (used on retry, mode toggle, and Back to Menu)

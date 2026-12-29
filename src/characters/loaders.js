@@ -31,11 +31,33 @@ function applyModels(){guards.forEach(q=>glbize(q.m,'soldier',{tint:0x8fb0ff}));
 export function tintGuard(g,chase){const G=g.userData.glb;if(G)G.mats.forEach(m=>{if(m.emissive)m.emissive.setHex(chase?0x551010:0)});else g.userData.mat.color.set(chase?0xb02020:0x2b3f6b)}
 export function animGLB(g,k){const u=g.userData,G=u.glb;if(u.lx===undefined){u.lx=g.position.x;u.lz=g.position.z}
  const sp=Math.hypot(g.position.x-u.lx,g.position.z-u.lz)/Math.max(k,.001);u.lx=g.position.x;u.lz=g.position.z;
- let want=sp>.13?'run':sp>.015?'walk':'idle';if(u.force&&G.acts[u.force])want=u.force;
- if(G.cur!==want){const a=G.acts[want],b=G.acts[G.cur];a.reset().fadeIn(.25).play();if(b)b.fadeOut(.25);G.cur=want}
+ let want=sp>.13?'run':sp>.015?'walk':'idle';if(u.emote==='wave'&&G.acts.wave)want='wave';else if(u.force&&G.acts[u.force])want=u.force;
+ if(G.cur!==want){const a=G.acts[want],b=G.acts[G.cur];a.reset().fadeIn(.2).play();if(b)b.fadeOut(.2);G.cur=want}
  const rb=G.rb;G.acts[want].timeScale=want=='walk'?Math.max(.7,Math.min(2.2,sp*60/(rb?2.2:2.4))):want=='run'?Math.max(rb?1.4:.8,Math.min(2.6,sp*60/(rb?3.6:5.5))):1;
  if(G.face&&G.face.length){const t=performance.now()/1000;if(t>(u.nb||0)){u.nb=t+2+Math.random()*4;u.bu=t+.13}const bl=t<(u.bu||0)?1:0;G.face.forEach(f=>{f.m.morphTargetInfluences[f.bl[0]]=bl;f.m.morphTargetInfluences[f.bl[1]]=bl})}
- G.mixer.update(k/60)}
+ G.mixer.update(k/60);
+ // PUBG-style upper-body bone poses for emotes, punches, and mid-air jumps on GLB avatars
+ const B=G.bones,t=performance.now()/1000;
+ if(B){
+  if(u.emote==='clap'){
+   const f=Math.abs(Math.sin(t*12))*.45;
+   if(B.rArm){B.rArm.rotation.z+=.9;B.rArm.rotation.y-=.6-f}if(B.lArm){B.lArm.rotation.z-=.9;B.lArm.rotation.y+=.6-f}
+   if(B.rFore)B.rFore.rotation.y-=.9;if(B.lFore)B.lFore.rotation.y+=.9;
+  }else if(u.emote==='dance'){
+   const s=Math.sin(t*9);
+   G.holder.position.y=Math.abs(s)*.09;G.holder.rotation.y=s*.22;
+   if(B.rArm)B.rArm.rotation.z+=1.3+s*.55;if(B.lArm)B.lArm.rotation.z-=1.3-s*.55;
+   if(B.spine)B.spine.rotation.z+=s*.18;
+  }else if(u.emote==='shake'){
+   if(B.rArm){B.rArm.rotation.z+=.95;B.rArm.rotation.y-=.25+Math.sin(t*10)*.2}
+  }else if(u.emote==='slap'||(g===player&&S.punchAnim>0)){
+   const p=g===player&&S.punchAnim>0?Math.sin((1-Math.max(0,S.punchAnim)/18)*Math.PI):Math.sin(t*16);
+   if(B.rArm){B.rArm.rotation.z+=1.2*p;B.rArm.rotation.y-=.5*p}if(B.spine)B.spine.rotation.y-=.35*p;
+  }else if(g.position.y>.25){
+   if(B.rArm)B.rArm.rotation.z+=.85;if(B.lArm)B.lArm.rotation.z-=.85;
+  }else if(!u.emote){G.holder.position.y=0;G.holder.rotation.y=0}
+ }
+}
 // ---------- realistic humans: Microsoft Rocketbox avatars (MIT) with face blendshapes + shared walk/idle clips. Needs START_GAME.bat (local server). ----------
 const RB={roster:null,gl:{},anims:{},total:0,loaded:0,done:false};
 export function getLoadProgress(){return{loaded:RB.loaded,total:RB.total,done:!!RB.done,anims:!!(RB.anims.male&&RB.anims.female)}}
@@ -47,13 +69,22 @@ export async function loadRocketbox(){
  const pump=()=>{const maxConc=S.loading?4:(S.introPhase=='wait'?1:3);while(active<maxConc&&q.length){const n=q.shift();active++;ld.load('assets/avatars/'+n+'.low.glb',g=>{RB.gl[n]=g;RB.loaded++;active--;rbApply();pump()},undefined,e=>{RB.loaded++;active--;console.warn('avatar',n,e);pump()})}if(!q.length&&active==0){RB.done=true;rbApply()}};pump();
  return true}
 function rbGlb(g,name){const u=g.userData;if(u.glb)return false;const src=RB.gl[name],clips=RB.anims[/Female/.test(name)?'female':'male'];if(!src||!clips)return false;
- const model=SkeletonUtils.clone(src.scene),holder=new THREE.Group();holder.add(model);const mats=[],face=[];
- model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;m.material=m.material.clone();mats.push(m.material);const d=m.morphTargetDictionary;
+ const model=SkeletonUtils.clone(src.scene),holder=new THREE.Group();holder.add(model);const mats=[],face=[],bones={};
+ model.traverse(m=>{
+  if(m.isBone){
+   const n=m.name;
+   if(/R[_ ]UpperArm|RightArm/i.test(n))bones.rArm=m;
+   else if(/L[_ ]UpperArm|LeftArm/i.test(n))bones.lArm=m;
+   else if(/R[_ ]Forearm|RightForeArm/i.test(n))bones.rFore=m;
+   else if(/L[_ ]Forearm|LeftForeArm/i.test(n))bones.lFore=m;
+   else if(/Spine1|Spine2/i.test(n))bones.spine=m;
+  }
+  if(m.isMesh){m.castShadow=true;m.frustumCulled=false;m.material=m.material.clone();mats.push(m.material);const d=m.morphTargetDictionary;
   if(d){const ks=Object.keys(d),b1=ks.find(k=>/^AK_09/.test(k)),b2=ks.find(k=>/^AK_10/.test(k));if(b1&&b2)face.push({m,bl:[d[b1],d[b2]]})}}});
  const mixer=new THREE.AnimationMixer(model),acts={};
  const mk=(key,cn)=>{let c=THREE.AnimationClip.findByName(clips,cn);if(!c)return;c=c.clone();c.name=key;c.tracks=c.tracks.filter(t=>t.name.endsWith('.quaternion'));acts[key]=mixer.clipAction(c)};
  mk('idle','idle');mk('walk','walk');mk('run','walk');mk('wave','wave');if(!acts.idle||!acts.walk)return false;
- acts.idle.play();g.children.forEach(ch=>ch.visible=false);g.add(holder);u.rbName=name;u.glb={mixer,acts,cur:'idle',holder,mats,face,rb:true};return true}
+ acts.idle.play();g.children.forEach(ch=>ch.visible=false);g.add(holder);u.rbName=name;u.glb={mixer,acts,cur:'idle',holder,mats,face,bones,rb:true};return true}
 function playerRB(){const R=RB.roster;if(!R)return;const n=S.playerKind=='michelle'?R.females[0]:R.males[0];if(player.userData.glb&&player.userData.rbName==n)return;unglb(player);rbGlb(player,n)}
 function rbApply(){const R=RB.roster;if(!R||!RB.anims.male||!RB.anims.female)return;
  guards.forEach((q,i)=>{const n=R.guards[i%R.guards.length];if(RB.gl[n])rbGlb(q.m,n)});

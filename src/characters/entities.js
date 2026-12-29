@@ -12,12 +12,68 @@ import { say } from '../ui/controls.js';
 // ---------- player ----------
 export const player=person({shirt:0xe8661a,long:true,pants:0x2a3f7a,skin:0xc99466,hair:0x0d0d0d,hairStyle:'short',bag:true,bagCol:0x222222,shoe:0xf2f2f2,lanyard:true,glasses:true});player.position.set(0,0,12);
 
-// ---------- cars: red sports car + white campus club cars ----------
-export const car=new THREE.Group();
-const cb=new THREE.Mesh(new THREE.BoxGeometry(2.2,.9,4.4),new THREE.MeshStandardMaterial({color:0xdd2222}));cb.position.y=.8;car.add(cb);
-const cr=new THREE.Mesh(new THREE.BoxGeometry(1.9,.7,2.2),new THREE.MeshStandardMaterial({color:0x99ccee}));cr.position.set(0,1.45,-.2);car.add(cr);
-[[-1.1,1.4],[1.1,1.4],[-1.1,-1.4],[1.1,-1.4]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.4,12),new THREE.MeshStandardMaterial({color:0x111111}));w.rotation.z=Math.PI/2;w.position.set(p[0],.45,p[1]);car.add(w)});
-car.traverse(o=>{if(o.isMesh)o.castShadow=true});car.position.set(12,0,12);car.userData={name:'Red Car',white:false,home:[12,12,Math.PI]};scene.add(car);
+// ---------- realistic cars, white/gray vans, Indian autos, club cars & yellow buses ----------
+function addWheels(g,coords,rad=.42,w=.3){
+ const tm=new THREE.MeshStandardMaterial({color:0x141414,roughness:.85}),rm=new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:.25,metalness:.8});
+ coords.forEach(([px,pz])=>{
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,w,16),tm);tire.rotation.z=Math.PI/2;tire.position.set(px,rad,pz);tire.castShadow=true;g.add(tire);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(rad*.58,rad*.58,w+.02,12),rm);rim.rotation.z=Math.PI/2;rim.position.set(px,rad,pz);g.add(rim);
+ });
+}
+function makeRealisticCar(col){
+ const g=new THREE.Group();
+ const bm=new THREE.MeshStandardMaterial({color:col,roughness:.28,metalness:.35});
+ const dm=new THREE.MeshStandardMaterial({color:0x1a1d24,roughness:.6});
+ const gm=new THREE.MeshStandardMaterial({color:0x7aa8c8,roughness:.1,metalness:.65});
+ const hl=new THREE.MeshBasicMaterial({color:0xfff6d6}),tl=new THREE.MeshBasicMaterial({color:0xff2222});
+ // lower body + sculpted hood + trunk
+ const base=new THREE.Mesh(new THREE.BoxGeometry(2.05,.55,4.4),bm);base.position.y=.62;g.add(base);
+ const bumperF=new THREE.Mesh(new THREE.BoxGeometry(2.08,.24,.22),dm);bumperF.position.set(0,.42,2.22);g.add(bumperF);
+ const bumperR=new THREE.Mesh(new THREE.BoxGeometry(2.08,.24,.22),dm);bumperR.position.set(0,.42,-2.22);g.add(bumperR);
+ const grille=new THREE.Mesh(new THREE.BoxGeometry(1.1,.22,.08),dm);grille.position.set(0,.62,2.21);g.add(grille);
+ // cabin + angled windshield & rear glass
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.76,.56,2.05),bm);cabin.position.set(0,1.15,-.15);g.add(cabin);
+ const wf=new THREE.Mesh(new THREE.BoxGeometry(1.66,.52,.1),gm);wf.position.set(0,1.12,.92);wf.rotation.x=-.48;g.add(wf);
+ const wr=new THREE.Mesh(new THREE.BoxGeometry(1.66,.5,.1),gm);wr.position.set(0,1.12,-1.22);wr.rotation.x=.5;g.add(wr);
+ const ws=new THREE.Mesh(new THREE.BoxGeometry(1.8,.38,1.55),gm);ws.position.set(0,1.16,-.15);g.add(ws);
+ // mirrors, headlights, taillights, plate
+ [-1.06,1.06].forEach(sx=>{const mr=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,.14),bm);mr.position.set(sx,1.0,.62);g.add(mr)});
+ [-.72,.72].forEach(lx=>{
+  const h=new THREE.Mesh(new THREE.BoxGeometry(.34,.14,.08),hl);h.position.set(lx,.68,2.21);g.add(h);
+  const t=new THREE.Mesh(new THREE.BoxGeometry(.36,.14,.08),tl);t.position.set(lx,.7,-2.21);g.add(t);
+ });
+ addWheels(g,[[-1.02,1.38],[1.02,1.38],[-1.02,-1.38],[1.02,-1.38]],.41,.28);
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ return g;
+}
+function makeVan(col){
+ const g=new THREE.Group(),bm=new THREE.MeshStandardMaterial({color:col,roughness:.38,metalness:.18}),dm=new THREE.MeshStandardMaterial({color:0x1e2229,roughness:.6}),gm=new THREE.MeshStandardMaterial({color:0x6e95b5,roughness:.12,metalness:.5});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,1.45,4.45),bm);body.position.y=1.12;g.add(body);
+ const nose=new THREE.Mesh(new THREE.BoxGeometry(2.0,.75,.55),bm);nose.position.set(0,.78,2.35);g.add(nose);
+ const wf=new THREE.Mesh(new THREE.BoxGeometry(1.82,.62,.08),gm);wf.position.set(0,1.42,2.24);wf.rotation.x=-.28;g.add(wf);
+ const ws=new THREE.Mesh(new THREE.BoxGeometry(2.08,.56,2.9),gm);ws.position.set(0,1.45,-.45);g.add(ws);
+ const rack=new THREE.Mesh(new THREE.BoxGeometry(1.6,.08,2.8),dm);rack.position.set(0,1.88,-.3);g.add(rack);
+ [-.72,.72].forEach(lx=>{
+  const h=new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.06),new THREE.MeshBasicMaterial({color:0xfff6d6}));h.position.set(lx,.76,2.63);g.add(h);
+  const t=new THREE.Mesh(new THREE.BoxGeometry(.26,.22,.06),new THREE.MeshBasicMaterial({color:0xff2222}));t.position.set(lx,.82,-2.23);g.add(t);
+ });
+ addWheels(g,[[-1.02,1.48],[1.02,1.48],[-1.02,-1.38],[1.02,-1.38]],.42,.28);
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g;
+}
+function makeAuto(){
+ const g=new THREE.Group(),gm=new THREE.MeshStandardMaterial({color:0x15803d,roughness:.4}),ym=new THREE.MeshStandardMaterial({color:0xfacc15,roughness:.35}),bm=new THREE.MeshStandardMaterial({color:0x18181b,roughness:.75}),gl=new THREE.MeshStandardMaterial({color:0x93c5fd,roughness:.1,metalness:.4});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(1.38,.45,2.4),gm);base.position.y=.52;g.add(base);
+ const nose=new THREE.Mesh(new THREE.CylinderGeometry(.32,.56,.85,8),ym);nose.position.set(0,.85,1.15);g.add(nose);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.36,.78,1.85),bm);hood.position.set(0,1.35,-.25);g.add(hood);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.4,.12,2.1),ym);roof.position.set(0,1.76,-.15);g.add(roof);
+ const wf=new THREE.Mesh(new THREE.BoxGeometry(1.1,.5,.06),gl);wf.position.set(0,1.4,1.02);wf.rotation.x=-.25;g.add(wf);
+ const hl=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.08,10),new THREE.MeshBasicMaterial({color:0xfff6d6}));hl.rotation.x=Math.PI/2;hl.position.set(0,.82,1.56);g.add(hl);
+ addWheels(g,[[0,1.2],[-.72,-.85],[.72,-.85]],.32,.2);
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g;
+}
+
+export const car=makeRealisticCar(0xdc2626);
+car.position.set(12,0,12);car.userData={name:'Red Sports Car',white:false,home:[12,12,Math.PI]};scene.add(car);
 
 function makeClubCar(x,z,ry){
  const g=new THREE.Group(),wm=new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:.35,metalness:.1}),bm=new THREE.MeshStandardMaterial({color:0x1b222c,roughness:.7});
@@ -45,23 +101,25 @@ function makeBus(x,z,ry){
  g.position.set(x,0,z);g.rotation.y=ry;g.userData={name:'Yellow College Bus',bus:true,home:[x,z,ry]};scene.add(g);return g;
 }
 export const buses=[makeBus(-26,12,Math.PI/2),makeBus(-148,-46,0)];
-export const vehicles=[car,...clubCars,...buses];
+const parkedVan=makeVan(0xf4f6f8);parkedVan.position.set(24,0,12);parkedVan.rotation.y=Math.PI;parkedVan.userData={name:'White Van',white:true,home:[24,12,Math.PI]};scene.add(parkedVan);
+const parkedAuto=makeAuto();parkedAuto.position.set(-16,0,11);parkedAuto.rotation.y=Math.PI/2;parkedAuto.userData={name:'Indian Auto',auto:true,home:[-16,11,Math.PI/2]};scene.add(parkedAuto);
+export const vehicles=[car,...clubCars,...buses,parkedVan,parkedAuto];
 
-// ---------- moving highway traffic: cars and yellow buses on the 2-lane highway outside Main Gate ----------
-function makeTrafficCar(col){
- const g=new THREE.Group(),bm=new THREE.MeshStandardMaterial({color:col,roughness:.4,metalness:.2}),gm=new THREE.MeshStandardMaterial({color:0x99ccee,roughness:.15,metalness:.4}),wm=new THREE.MeshStandardMaterial({color:0x111111});
- const b=new THREE.Mesh(new THREE.BoxGeometry(2.1,.85,4.2),bm);b.position.y=.75;g.add(b);
- const r=new THREE.Mesh(new THREE.BoxGeometry(1.8,.65,2.1),gm);r.position.set(0,1.4,-.15);g.add(r);
- [[-1.05,1.35],[1.05,1.35],[-1.05,-1.35],[1.05,-1.35]].forEach(([px,pz])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.36,10),wm);w.rotation.z=Math.PI/2;w.position.set(px,.42,pz);g.add(w)});
- g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);return g;
-}
+// ---------- moving two-way Kanpur highway traffic: realistic cars, white/gray vans, Indian autos & yellow buses ----------
 const T_COLS=[0xffffff,0x2563eb,0xdc2626,0x94a3b8,0x1e293b,0x16a34a];
 export const highwayTraffic=[];
-for(let i=0;i<10;i++){
- const isBus=i%3===0,dir=i%2===0?1:-1,z=dir===1?18.2:14.0,x=-220+i*48;
- const m=isBus?makeBus(x,z,dir===1?Math.PI/2:-Math.PI/2):makeTrafficCar(T_COLS[i%T_COLS.length]);
- m.position.set(x,0,z);m.rotation.y=dir===1?Math.PI/2:-Math.PI/2;
- highwayTraffic.push({m,dir,sp:isBus?.22+Math.random()*.06:.3+Math.random()*.12,isBus,z});
+for(let i=0;i<16;i++){
+ const dir=i%2===0?1:-1;
+ const lane=dir===1?(i%4===0?24.4:26.8):(i%4===1?16.8:19.2);
+ const x=-235+i*30;
+ const kind=i%5;
+ let m,isBus=false;
+ if(kind===0){m=makeBus(x,lane,dir===1?Math.PI/2:-Math.PI/2);isBus=true}
+ else if(kind===1){m=makeVan(i%2===0?0xf4f6f8:0x94a3b8);scene.add(m)}
+ else if(kind===2){m=makeAuto();scene.add(m)}
+ else{m=makeRealisticCar(T_COLS[i%T_COLS.length]);scene.add(m)}
+ m.position.set(x,0,lane);m.rotation.y=dir===1?Math.PI/2:-Math.PI/2;
+ highwayTraffic.push({m,dir,sp:isBus?.22+Math.random()*.06:kind===2?.25+Math.random()*.06:.32+Math.random()*.12,isBus,z:lane});
 }
 export const C={h:Math.PI,v:0,inCar:false,veh:car};car.rotation.y=C.h;
 // ---------- mission ----------
