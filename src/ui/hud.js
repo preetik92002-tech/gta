@@ -2,7 +2,7 @@
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { mapRects, d2, gateState } from '../world/campus.js';
-import { player, car, vehicles, C, file, beacon, guards, peds, friends } from '../characters/entities.js';
+import { player, car, vehicles, C, file, beacon, guards, peds, friends, highwayTraffic } from '../characters/entities.js';
 import { lootItems } from '../gameplay/gameplay.js';
 import { nearCafe } from './cafes.js';
 
@@ -140,6 +140,7 @@ export function drawMinimap() {
   if (!S.doc) dot(file.position.x, file.position.z, '#ff0', 4);
   else dot(beacon.position.x, beacon.position.z, '#0f6', 5);
   vehicles.forEach(v => dot(v.position.x, v.position.z, v.userData.bus ? '#facc15' : (v.userData.white ? '#f8fafc' : '#f55'), v.userData.bus ? 4 : 3.2));
+  highwayTraffic.forEach(t => dot(t.m.position.x, t.m.position.z, t.isBus ? '#facc15' : '#cbd5e1', t.isBus ? 3.5 : 2.2));
   S.pins.forEach(p => {
     let dx = (p.x - px) * scale, dy = (p.z - pz) * scale;
     const dd = Math.hypot(dx, dy);

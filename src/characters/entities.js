@@ -46,6 +46,23 @@ function makeBus(x,z,ry){
 }
 export const buses=[makeBus(-26,12,Math.PI/2),makeBus(-148,-46,0)];
 export const vehicles=[car,...clubCars,...buses];
+
+// ---------- moving highway traffic: cars and yellow buses on the 2-lane highway outside Main Gate ----------
+function makeTrafficCar(col){
+ const g=new THREE.Group(),bm=new THREE.MeshStandardMaterial({color:col,roughness:.4,metalness:.2}),gm=new THREE.MeshStandardMaterial({color:0x99ccee,roughness:.15,metalness:.4}),wm=new THREE.MeshStandardMaterial({color:0x111111});
+ const b=new THREE.Mesh(new THREE.BoxGeometry(2.1,.85,4.2),bm);b.position.y=.75;g.add(b);
+ const r=new THREE.Mesh(new THREE.BoxGeometry(1.8,.65,2.1),gm);r.position.set(0,1.4,-.15);g.add(r);
+ [[-1.05,1.35],[1.05,1.35],[-1.05,-1.35],[1.05,-1.35]].forEach(([px,pz])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.36,10),wm);w.rotation.z=Math.PI/2;w.position.set(px,.42,pz);g.add(w)});
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);return g;
+}
+const T_COLS=[0xffffff,0x2563eb,0xdc2626,0x94a3b8,0x1e293b,0x16a34a];
+export const highwayTraffic=[];
+for(let i=0;i<10;i++){
+ const isBus=i%3===0,dir=i%2===0?1:-1,z=dir===1?18.2:14.0,x=-220+i*48;
+ const m=isBus?makeBus(x,z,dir===1?Math.PI/2:-Math.PI/2):makeTrafficCar(T_COLS[i%T_COLS.length]);
+ m.position.set(x,0,z);m.rotation.y=dir===1?Math.PI/2:-Math.PI/2;
+ highwayTraffic.push({m,dir,sp:isBus?.22+Math.random()*.06:.3+Math.random()*.12,isBus,z});
+}
 export const C={h:Math.PI,v:0,inCar:false,veh:car};car.rotation.y=C.h;
 // ---------- mission ----------
 export const file=new THREE.Mesh(new THREE.BoxGeometry(1,.2,1.4),new THREE.MeshBasicMaterial({color:0xffee00}));file.position.set(0,.98,-113.4);scene.add(file);

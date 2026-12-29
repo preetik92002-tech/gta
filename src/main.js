@@ -8,7 +8,7 @@ import { initVoice } from './audio/voice.js';
 import { SHOTS, cin, cinFrame, initIntroUI } from './intro/cinematic.js';
 import { inHall, inLight, sway, d2, blocked, LIM, camClip, floorHeightAt, stepGate, gateState } from './world/campus.js';
 import { animP, mvp } from './characters/person.js';
-import { player, car, vehicles, C, file, beacon, guards, peds, arrivingPeds, friends, greetFriend, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
+import { player, car, vehicles, C, file, beacon, guards, peds, arrivingPeds, highwayTraffic, friends, greetFriend, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
 import { tintGuard, seated, initModels, getLoadProgress } from './characters/loaders.js';
 import { lamp, knife, pickups, lootItems, collectLoot, fxList, hurt, losBlocked, initGameplay } from './gameplay/gameplay.js';
 import { cup, initCafes } from './ui/cafes.js';
@@ -177,6 +177,14 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
   if(S.hp<=0){S.state='lose';C.inCar=false;player.visible=true;banner('WASTED','#ff3333');say('Attendance short ho gayi. E = retry',99999)}
  }
  stepGate(k);
+ highwayTraffic.forEach(t=>{
+  t.m.position.x+=t.dir*t.sp*k;
+  if(t.dir===1&&t.m.position.x>245)t.m.position.x=-245;
+  if(t.dir===-1&&t.m.position.x<-245)t.m.position.x=245;
+  if(!S.introOn&&S.state==='play'&&!C.inCar&&d2(t.m.position,player.position)<(t.isBus?3.2:2.2)){
+   hurt(12);mvp(player,0,t.dir===1?2.5:-2.5);say('Arre! Highway dekh ke cross kar bhai!',100);
+  }
+ });
  {const tw=performance.now()/1000;for(const s of sway){s.m.rotation.z=Math.sin(tw*1.1+s.ph)*s.a;s.m.rotation.x=Math.cos(tw*.9+s.ph)*s.a*.7}}
  scene.fog.near=S.hunter?8:90;scene.fog.far=S.hunter?70:520;S.indoor=inHall(player.position.x,player.position.z);if(S.indoor)hemi.intensity*=.45;inLight.intensity=S.indoor?10:0;inLight.position.set(player.position.x,3,player.position.z);lamp.intensity=S.hunter?70:0;lamp.position.set(player.position.x,3.5,player.position.z);knife.visible=S.hunter;cup.visible=S.eatT>0;if(S.eatT>0)cup.position.y=1.0+Math.sin((1-S.eatT/150)*Math.PI)*.55;
  guards.forEach(q=>{q.cone.visible=S.hunter&&q.down==0&&!S.introOn;q.cone.position.set(q.m.position.x,.2,q.m.position.z);q.cone.rotation.y=q.m.rotation.y});

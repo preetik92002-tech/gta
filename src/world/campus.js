@@ -177,11 +177,11 @@ export function camClip(tx,tz,px,pz){for(let i=1;i<=14;i++){const t=i/14;if(bloc
 flat(-90,-28,136,46,0x3fa43f,.03,grassTex);flat(103,-28,154,46,0x3fa43f,.03,grassTex);flat(0,-85,32,22,0x4cc04c,.04,grassTex);
 flat(-12.5,-28,6,56,0x3c3c3c,.05,roadTex);flat(12.5,-28,6,56,0x3c3c3c,.05,roadTex);flat(0,-28,19,46,0x2f8a3a,.06,grassTex);
 flat(0,-54,190,8,0xb8b0a0,.05,paveTex);flat(0,-80,14,34,0xb8b0a0,.05,paveTex);
-flat(0,12,500,10,0x3c3c3c,.05,roadTex);flat(0,5,60,8,0x484848,.05,roadTex);flat(0,-5,34,10,0x3c3c3c,.05,roadTex);
+flat(0,14.5,500,13,0x3c3c3c,.05,roadTex);flat(0,5,60,8,0x484848,.05,roadTex);flat(0,-5,34,10,0x3c3c3c,.05,roadTex);
 flat(-160,-55,50,30,0x555555,.05,roadTex);
 // lane markings (white dashes) + kerb lines
 for(let z=-2;z>-56;z-=6){flat(-12.5,z,.25,3,0xffffff,.07);flat(12.5,z,.25,3,0xffffff,.07)}
-for(let x=-240;x<240;x+=8)if(Math.abs(x)>34||false)flat(x,12,3,.25,0xffffff,.07);
+for(let x=-240;x<240;x+=8)flat(x,15.5,3,.25,0xffffff,.07);
 flat(-15.6,-28,.3,56,0xe8e8e8,.07);flat(-9.4,-28,.3,56,0xe8e8e8,.07);flat(9.4,-28,.3,56,0xe8e8e8,.07);flat(15.6,-28,.3,56,0xe8e8e8,.07);
 // helipad
 {const[c,g]=cv(256,128);g.fillStyle='#e8e8e8';g.fillRect(0,0,256,128);g.fillStyle='#888';g.font='bold 100px Arial';g.textAlign='center';g.fillText('H',128,100);
