@@ -93,7 +93,7 @@ export function updateHud(nowMs) {
           ? 'Canteen ke andar hari beam me file do - E'
           : 'Admin Tower ke andar Director office se peeli file uthao - E')) +
     (!C.inCar && d2(player.position, car.position) < 5 ? '<br>[E] Gaadi me baitho' : '') +
-    (S.pins.length ? '<br>PIN: ' + Math.round(Math.min(...pins.map(p => Math.hypot(p.x - player.position.x, p.z - player.position.z)))) + ' m' : '') +
+    (S.pins.length ? '<br>PIN: ' + Math.round(Math.min(...S.pins.map(p => Math.hypot(p.x - player.position.x, p.z - player.position.z)))) + ' m' : '') +
     (cf ? '<br>[E] Order at ' + cf.name : '') +
     (S.boostT > 0 ? '<br>ENERGY BOOST' : '') +
     '<br>View: ' + (S.viewFPP ? 'FPP' : 'TPP') + ' (V)';
@@ -105,7 +105,7 @@ export function updateHud(nowMs) {
 
 export function drawMinimap() {
   ensureMiniBg();
-  const S = S.bigMap ? .3 : .8, px = player.position.x, pz = player.position.z;
+  const scale = S.bigMap ? .3 : .8, px = player.position.x, pz = player.position.z;
   mini.save();
   mini.clearRect(0, 0, 170, 170);
   mini.beginPath();
@@ -114,11 +114,11 @@ export function drawMinimap() {
   mini.fillStyle = '#7d8450';
   mini.fillRect(0, 0, 170, 170);
   // Single blit of the entire static campus map
-  mini.drawImage(miniBg, 85 + (-MINI_R - px) * S, 85 + (-MINI_R - pz) * S, MINI_SPAN * S, MINI_SPAN * S);
+  mini.drawImage(miniBg, 85 + (-MINI_R - px) * scale, 85 + (-MINI_R - pz) * scale, MINI_SPAN * scale, MINI_SPAN * scale);
   const dot = (x, z, c, rad = 3) => {
     mini.fillStyle = c;
     mini.beginPath();
-    mini.arc(85 + (x - px) * S, 85 + (z - pz) * S, rad, 0, 7);
+    mini.arc(85 + (x - px) * scale, 85 + (z - pz) * scale, rad, 0, 7);
     mini.fill();
   };
   peds.forEach(p => dot(p.m.position.x, p.m.position.z, '#fff', 1.5));
@@ -127,7 +127,7 @@ export function drawMinimap() {
   else dot(beacon.position.x, beacon.position.z, '#0f6', 5);
   dot(car.position.x, car.position.z, '#f55', 3);
   S.pins.forEach(p => {
-    let dx = (p.x - px) * S, dy = (p.z - pz) * S;
+    let dx = (p.x - px) * scale, dy = (p.z - pz) * scale;
     const dd = Math.hypot(dx, dy);
     if (dd > 76) { dx *= 76 / dd; dy *= 76 / dd; }
     mini.fillStyle = '#3fe0ff';
@@ -142,9 +142,21 @@ export function drawMinimap() {
     mini.fill();
     mini.stroke();
   });
+  // Player directional arrow so the player can track facing direction
+  mini.save();
+  mini.translate(85, 85);
+  mini.rotate(Math.atan2(Math.cos(player.rotation.y), Math.sin(player.rotation.y)));
   mini.fillStyle = '#fff';
+  mini.strokeStyle = '#0b1a14';
+  mini.lineWidth = 1.8;
   mini.beginPath();
-  mini.arc(85, 85, 4, 0, 7);
+  mini.moveTo(7, 0);
+  mini.lineTo(-5, -5);
+  mini.lineTo(-3, 0);
+  mini.lineTo(-5, 5);
+  mini.closePath();
   mini.fill();
+  mini.stroke();
+  mini.restore();
   mini.restore();
 }
