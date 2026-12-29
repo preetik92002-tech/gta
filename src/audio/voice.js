@@ -10,30 +10,35 @@ export const MALE_VOICE_RE=/madhur|hemant|prabhat|ravi|arjun|male|man|david|mark
 export function rankVoice(v,langRe,genRe){
  if(!langRe.test(v.lang))return -1;
  let s=1;
- // Prefer reliable offline/local voices so Edge Online (Natural) failures don't silence the intro
- if(v.localService)s+=12;
- if(S.FAILED_VOICES.has(v.name))s-=50;
- if(/google/i.test(v.name))s+=5;
+ // Strongly prefer authentic Hindi (hi-IN) / Indian English (en-IN) tone
+ if(/^hi[-_]IN/i.test(v.lang))s+=30;
+ else if(/^hi/i.test(v.lang))s+=24;
+ else if(/^en[-_]IN/i.test(v.lang))s+=16;
+ if(/madhur|swara|google हिन्दी|hemant|kalpana|prabhat|neerja|heera|ravi/i.test(v.name))s+=14;
+ if(v.localService)s+=6;
+ if(S.FAILED_VOICES.has(v.name))s-=80;
+ if(/google/i.test(v.name))s+=4;
  if(/microsoft/i.test(v.name))s+=3;
- if(/swara|madhur|neerja|prabhat|heera|kalpana/i.test(v.name))s+=2;
- if(genRe&&genRe.test(v.name))s+=10;
+ if(genRe&&genRe.test(v.name))s+=4;
  return s}
 export function pickVoice(){if(!('speechSynthesis' in window)){S.VOICELABEL='TIMED (NO TTS)';return}
  const vs=speechSynthesis.getVoices();if(!vs||!vs.length){S.VOICELABEL='LOADING...';return}
+ // Keep ONE fixed voice across the entire game once selected (unless it explicitly fails)
+ if(S.FIXED_VOICE&&!S.FAILED_VOICES.has(S.FIXED_VOICE.name)){
+  S.VOICE=S.VOICE_M=S.VOICE_F=S.FIXED_VOICE;
+  S.VOHI=S.VOICE_M_HI=S.VOICE_F_HI=/^hi/i.test(S.FIXED_VOICE.lang);
+  S.VOICELABEL=(S.VOHI?'HI-IN':'EN-IN')+' · LOCKED';
+  return;
+ }
  const sortBy=(re,genRe)=>vs.filter(v=>re.test(v.lang)).sort((a,b)=>rankVoice(b,re,genRe)-rankVoice(a,re,genRe));
  S.VOICE_LIST_HI=sortBy(/^hi/i);
  S.VOICE_LIST_EN=sortBy(/^en[-_]IN/i).concat(sortBy(/^en(?![-_]IN)/i));
  if(!S.VOICE_LIST_EN.length)S.VOICE_LIST_EN=vs.slice();
- S.VOICE=S.VOICE_LIST_HI.find(v=>!S.FAILED_VOICES.has(v.name))||null;
- S.VOHI=!!S.VOICE;
- if(!S.VOICE)S.VOICE=S.VOICE_LIST_EN.find(v=>!S.FAILED_VOICES.has(v.name))||vs[0];
- const bestMatch=(re,genRe)=>vs.filter(v=>re.test(v.lang)&&genRe.test(v.name)&&!S.FAILED_VOICES.has(v.name)).sort((a,b)=>rankVoice(b,re,genRe)-rankVoice(a,re,genRe))[0]||null;
- const hiF=bestMatch(/^hi/i,FEM_VOICE_RE),hiM=bestMatch(/^hi/i,MALE_VOICE_RE);
- const enF=bestMatch(/^en[-_]IN/i,FEM_VOICE_RE)||bestMatch(/^en/i,FEM_VOICE_RE);
- const enM=bestMatch(/^en[-_]IN/i,MALE_VOICE_RE)||bestMatch(/^en/i,MALE_VOICE_RE);
- S.VOICE_F=hiF||(S.VOHI?S.VOICE:(enF||S.VOICE));S.VOICE_F_HI=!!(hiF||S.VOHI);
- S.VOICE_M=hiM||(S.VOHI?S.VOICE:(enM||S.VOICE));S.VOICE_M_HI=!!(hiM||S.VOHI);
- S.VOICELABEL=S.VOICE?((S.VOHI?'HI-IN':S.VOICE.lang.toUpperCase())+(S.VOICE.localService?'':' · NET')):'TIMED';
+ const chosen=S.VOICE_LIST_HI.find(v=>!S.FAILED_VOICES.has(v.name))||S.VOICE_LIST_EN.find(v=>!S.FAILED_VOICES.has(v.name))||vs[0]||null;
+ S.FIXED_VOICE=chosen;
+ S.VOICE=S.VOICE_M=S.VOICE_F=chosen;
+ S.VOHI=S.VOICE_M_HI=S.VOICE_F_HI=!!(chosen&&/^hi/i.test(chosen.lang));
+ S.VOICELABEL=chosen?((S.VOHI?'HI-IN':chosen.lang.toUpperCase())+(chosen.localService?'':' · NET')):'TIMED';
  if(typeof updateCinMeta==='function'&&S.introOn&&S.introPhase==='play')updateCinMeta()}
 
 
@@ -52,17 +57,16 @@ export function isCharFemale(m) {
 export function shout(en, hi, isFemale = false, legacy = false) {
   if (!('speechSynthesis' in window)) return;
   try { speechSynthesis.cancel(); } catch (e) {}
-  const v = legacy ? S.VOICE : (isFemale ? (S.VOICE_F || S.VOICE) : (S.VOICE_M || S.VOICE));
-  const useHi = legacy ? S.VOHI : (isFemale ? S.VOICE_F_HI : S.VOICE_M_HI);
-  const distinctGender = isFemale
-    ? (!S.VOICE_F || !FEM_VOICE_RE.test(S.VOICE_F.name))
-    : (!S.VOICE_M || !MALE_VOICE_RE.test(S.VOICE_M.name));
+  if (!S.FIXED_VOICE) pickVoice();
+  const v = S.FIXED_VOICE || S.VOICE;
+  const useHi = !!(v && /^hi/i.test(v.lang)) || S.VOHI;
   setTimeout(() => {
     const u = new SpeechSynthesisUtterance(useHi ? hi : en);
     if (v) { u.voice = v; u.lang = v.lang; }
-    else u.lang = useHi ? 'hi-IN' : 'en-IN';
-    u.rate = legacy ? 1.15 : (isFemale ? 1.12 : 1.05);
-    u.pitch = legacy ? 0.7 : (isFemale ? (distinctGender ? 1.36 : 1.12) : (distinctGender ? 0.7 : 0.86));
+    else u.lang = 'hi-IN';
+    // Natural, consistent Hindi tone without jarring pitch/voice switches
+    u.rate = 0.98;
+    u.pitch = isFemale ? 1.06 : 0.96;
     u.volume = 1;
     try {
       if (speechSynthesis.paused) speechSynthesis.resume();

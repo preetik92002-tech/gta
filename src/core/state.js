@@ -18,6 +18,7 @@ export const S = {
   musicOn: true,
 
   // Speech synthesis voice cache
+  FIXED_VOICE: null,
   VOICE: null,
   VOHI: false,
   VOICE_M: null,
