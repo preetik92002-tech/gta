@@ -42,7 +42,7 @@ export function stepDog(q,k){const g=q.dog,p=g.position,ch=q.chase&&!S.introOn,t
  if(ch&&dgDist<1.3&&!C.inCar&&S.state=='play'&&S.immune<=0)S.hp-=.25*k;
  const u=g.userData,sp2=Math.hypot(p.x-(u.lx??p.x),p.z-(u.lz??p.z))/Math.max(k,.001);u.lx=p.x;u.lz=p.z;u.ph+=Math.max(sp2,.03)*k*5;const A=Math.min(1,sp2*9);
  u.legs.forEach((l,i)=>{l.rotation.x=Math.sin(u.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.8*A});u.tail.rotation.z=Math.sin(performance.now()/90)*(ch?.8:.3)}
-export const SHOUTS=[['Ruko! Pakdo usse!','रुको! पकड़ो उसे!'],['Oye! Attendance dikha!','ओए! अटेंडेंस दिखा!'],['Stop right there, student!','रुको वहीं, स्टूडेंट!']];
+export const SHOUTS=[['Ruko! Pakdo usse!','रुको! पकड़ो उसे!'],['Oye! Attendance dikha!','ओए! अटेंडेंस दिखा!'],['Stop right there, student!','रुको वहीं, स्टूडेंट!'],['Assignment copy karta hai?!','असाइनमेंट कॉपी करता है?!'],['ID card dikha warna fine!','आईडी कार्ड दिखा वरना फाइन!']];
 
 
 

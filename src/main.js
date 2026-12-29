@@ -28,13 +28,14 @@ export function resetTitleLit() { titleLit = false; }
 // ---------- 15-second preloader: compiles shaders, bakes shadows & loads avatars so start/intro run silky smooth ----------
 const LOAD_DUR = 15;
 const LOAD_TIPS = [
-  'Heating up samosas in AC Canteen...',
-  'Checking ID cards at Main Gate...',
-  'Attendance: 62%. Praying for mercy...',
-  'Waking up Director sahab in Admin Tower...',
-  'Loading campus students & security guards...',
-  'Tuning Hindi/Hinglish voice narration...',
-  'Warning: do not bump into guards on duty!'
+  'Heating up samosas in AC Canteen (yesterday’s oil, today’s taste)...',
+  'Checking ID cards at Main Gate... (forgot it in hostel again?)',
+  'Attendance: 62%. Calculating medical certificate probability...',
+  'Waking up Director sahab from his afternoon power nap...',
+  'Bribing the lab assistant with Rs.20 wali cutting chai...',
+  'Loading 28 students pretending to go to an 8 AM lecture...',
+  'Placement cell update: "CTC 40 LPA* (*conditions apply)"...',
+  'Warning: guard dogs bite harder than viva examiners!'
 ];
 let loadStart = performance.now();
 let loadWarmed = false;

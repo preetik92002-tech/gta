@@ -68,14 +68,14 @@ export function interact() {
   }
   if (!S.doc && !S.hunter && d2(player.position, file.position) < 4) {
     S.doc = true; file.visible = false; beacon.visible = true; addWanted(1);
-    say('File mil gayi! Guard ko dikha to wanted level badhega. Canteen bhaago (hari beam, right side)!');
+    say('File mil gayi! Ab 75% attendance pakki — Canteen bhaago (hari beam, right side)!');
   } else if (S.doc && d2(player.position, beacon.position) < 10) {
     S.doc = false; S.state = 'win'; S.money += 500; beacon.visible = false; S.wanted = 0;
     banner('MISSION PASSED', '#ffd700');
-    say('+Rs.500. Canteen wale bhaiya ne chai free di. (E = replay)', 99999);
+    say('+Rs.500! Canteen wale bhaiya ne free chai aur 2 samosa diya. (E = replay)', 99999);
   } else if (d2(player.position, car.position) < 5) {
     C.inCar = true; player.visible = false;
-    say('Gaadi me baith gaye. W/S chalao, A/D mod, Space brake.', 200);
+    say('Gaadi me baith gaye — bina license ke! W/S chalao, A/D mod, Space brake.', 200);
   }
 }
 

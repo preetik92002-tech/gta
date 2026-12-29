@@ -33,14 +33,15 @@ export const MOVES={punch:{reach:2.5,dmg:14,stun:26,kb:.9,cd:28},slap:{reach:2.1
 export const fxList=[];
 function impactFx(x,y,z){const m=new THREE.Mesh(new THREE.RingGeometry(.15,.3,20),new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,depthTest:false,side:THREE.DoubleSide}));m.position.set(x,y,z);m.renderOrder=9;m.userData.life=14;scene.add(m);fxList.push(m)}
 export function hurt(n){if(S.immune>0||S.state!='play')return;S.hp-=n;S.shakeT=14;S.healT=0;sfx('thump');document.body.classList.add('hurt');setTimeout(()=>document.body.classList.remove('hurt'),260)}
-export function startHeal(){if(S.introOn||S.state!='play'||C.inCar||S.healT>0)return;if(S.healItems<=0){say('Chai-bandage khatam! Campus me hare dabbe dhundo.',100);return}if(S.hp>=100){say('HP full hai.',60);return}S.healT=120;say('Chai-bandage laga rahe ho... (2 sec)',100)}
+export function startHeal(){if(S.introOn||S.state!='play'||C.inCar||S.healT>0)return;if(S.healItems<=0){say('Chai-bandage khatam! Campus me hare dabbe ya Cafe 2004 dhundo.',100);return}if(S.hp>=100){say('HP full hai, faltu chai waste mat kar!',65);return}S.healT=120;say('Adrak wali chai-bandage laga rahe ho... (2 sec)',100)}
 export function melee(kind){if(S.introOn||S.state!='play'||C.inCar||S.atkCD>0)return;S.healT=0;const M=MOVES[kind];S.atkCD=M.cd;S.punchAnim=18;let best=null,bd=M.reach;
  guards.forEach(q=>{if(q.down==0){const dd=d2(q.m.position,player.position);if(dd<bd){bd=dd;best=q}}});
  sfx(best?(kind=='slap'?'pop':'thump'):'whoosh');if(!best)return;
  const dx=best.m.position.x-player.position.x,dz=best.m.position.z-player.position.z,dl=Math.max(.001,Math.hypot(dx,dz));player.rotation.y=Math.atan2(dx,dz);
  best.hp-=M.dmg;best.stun=M.stun;if(best.flee<=0)best.chase=true;mvp(best.m,dx/dl*M.kb,dz/dl*M.kb);impactFx(best.m.position.x,1.3,best.m.position.z);S.shakeT=10;addWanted(.4);
- if(kind=='push')say('Dhakka!',40);
- if(best.hp<=0){best.down=S.hunter?99999999:1800;best.chase=false;best.flee=0;best.m.rotation.x=-1.4;best.m.position.y=.3;if(best.dog)best.dog.visible=false;S.kills++;say('Guard KO!',90);
+ if(kind=='push')say('Dhakka! Social distancing please!',45);
+ if(kind=='slap')say('Chataak! Semester yaad aa gaya!',45);
+ if(best.hp<=0){best.down=S.hunter?99999999:1800;best.chase=false;best.flee=0;best.m.rotation.x=-1.4;best.m.position.y=.3;if(best.dog)best.dog.visible=false;S.kills++;say('Guard KO! Chashma ud gaya!',95);
   if(S.hunter&&guards.every(q=>q.down>0)){S.state='win';S.money+=1000;banner('ALL TARGETS ELIMINATED','#ff4655');say('+Rs.1000. Clean sweep. (E = replay)',99999)}}}
 export const pickups=[[-40,-30],[40,-30],[-100,-30],[110,-22],[0,-62],[-30,10],[30,10]].map(([x,z])=>{const g=new THREE.Group();
  g.add(new THREE.Mesh(new THREE.BoxGeometry(.6,.6,.6),new THREE.MeshStandardMaterial({color:0x1fa04a,emissive:0x0b4a1f,roughness:.5})),new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.62),new THREE.MeshBasicMaterial({color:0xffffff})),new THREE.Mesh(new THREE.BoxGeometry(.14,.5,.62),new THREE.MeshBasicMaterial({color:0xffffff})));
