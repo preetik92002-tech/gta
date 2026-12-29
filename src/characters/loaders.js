@@ -8,7 +8,7 @@ import { S } from '../core/state.js';
 import { scene } from '../core/scene.js';
 import { seatDefs } from '../world/campus.js';
 import { pick } from './person.js';
-import { player, guards, peds } from './entities.js';
+import { player, guards, peds, arrivingPeds, friends } from './entities.js';
 
 // ---------- real rigged characters (Mixamo "Vanguard" soldier + "Michelle", loaded from the three.js example set) ----------
 // Skeletons share Mixamo bone names, so the Soldier's Idle/Walk/Run clips also drive Michelle (rotation tracks only). Procedural people stay as fallback.
@@ -87,8 +87,12 @@ function rbGlb(g,name){const u=g.userData;if(u.glb)return false;const src=RB.gl[
  acts.idle.play();g.children.forEach(ch=>ch.visible=false);g.add(holder);u.rbName=name;u.glb={mixer,acts,cur:'idle',holder,mats,face,bones,rb:true};return true}
 function playerRB(){const R=RB.roster;if(!R)return;const n=S.playerKind=='michelle'?R.females[0]:R.males[0];if(player.userData.glb&&player.userData.rbName==n)return;unglb(player);rbGlb(player,n)}
 function rbApply(){const R=RB.roster;if(!R||!RB.anims.male||!RB.anims.female)return;
- guards.forEach((q,i)=>{const n=R.guards[i%R.guards.length];if(RB.gl[n])rbGlb(q.m,n)});
- peds.forEach((p,i)=>{if(p.m.userData.glb)return;const list=p.m.userData.female?R.females:R.males,n=list[i%list.length];if(RB.gl[n])rbGlb(p.m,n)});
+ const loadedM=R.males.filter(n=>RB.gl[n]),loadedF=R.females.filter(n=>RB.gl[n]),loadedG=R.guards.filter(n=>RB.gl[n]);
+ guards.forEach((q,i)=>{if(q.m.userData.glb)return;const n=RB.gl[R.guards[i%R.guards.length]]?R.guards[i%R.guards.length]:loadedG[i%Math.max(1,loadedG.length)];if(n&&RB.gl[n])rbGlb(q.m,n)});
+ const applyNpc=(m,i)=>{if(m.userData.glb)return;const fem=m.userData.female,pool=fem?loadedF:loadedM,raw=fem?R.females:R.males;const n=RB.gl[raw[i%raw.length]]?raw[i%raw.length]:pool[i%Math.max(1,pool.length)];if(n&&RB.gl[n])rbGlb(m,n)};
+ peds.forEach((p,i)=>applyNpc(p.m,i));
+ arrivingPeds.forEach((ap,i)=>applyNpc(ap.m,i+3));
+ friends.forEach((fr,i)=>applyNpc(fr.m,i+7));
  playerRB();if(!S.seatsDone&&(RB.done||Object.keys(RB.gl).length>=28)){S.seatsDone=true;populateSeats()}}
 export const seated=[];
 function spawnSeated(name,x,z,ry,clip,drop){const src=RB.gl[name],clips=RB.anims[/Female/.test(name)?'female':'male'];if(!src||!clips)return false;let c=THREE.AnimationClip.findByName(clips,clip);if(!c)return false;
