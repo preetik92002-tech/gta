@@ -8,7 +8,7 @@ import { initVoice } from './audio/voice.js';
 import { SHOTS, cin, cinFrame, initIntroUI } from './intro/cinematic.js';
 import { inHall, inLight, sway, d2, blocked, LIM, camClip, floorHeightAt, stepGate, gateState, faceGates, stepFaceGates } from './world/campus.js';
 import { animP, mvp } from './characters/person.js';
-import { player, car, vehicles, C, file, beacon, guards, peds, arrivingPeds, highwayTraffic, friends, greetFriend, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
+import { player, car, vehicles, C, file, beacon, guards, guardPatrol, stepGuardPatrol, peds, arrivingPeds, highwayTraffic, friends, greetFriend, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
 import { tintGuard, seated, initModels, getLoadProgress } from './characters/loaders.js';
 import { lamp, knife, pickups, lootItems, collectLoot, fxList, hurt, losBlocked, initGameplay } from './gameplay/gameplay.js';
 import { cup, initCafes } from './ui/cafes.js';
@@ -185,6 +185,7 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
   if(S.hp<=0){S.state='lose';C.inCar=false;player.visible=true;banner('WASTED','#ff3333');say('Attendance short ho gayi. E = retry',99999)}
  }
  stepGate(k);
+ stepGuardPatrol(k);
  stepFaceGates(k,player.position.x,player.position.z,S.wanted,arrivingPeds);
  highwayTraffic.forEach(t=>{
   t.m.position.x+=t.dir*t.sp*k;

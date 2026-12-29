@@ -2,7 +2,7 @@
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { mapRects, d2, gateState } from '../world/campus.js';
-import { player, car, vehicles, C, file, beacon, guards, peds, friends, highwayTraffic } from '../characters/entities.js';
+import { player, car, vehicles, C, file, beacon, guards, guardPatrol, peds, friends, highwayTraffic } from '../characters/entities.js';
 import { lootItems } from '../gameplay/gameplay.js';
 import { nearCafe } from './cafes.js';
 
@@ -136,6 +136,7 @@ export function drawMinimap() {
   peds.forEach(p => dot(p.m.position.x, p.m.position.z, p.role === 'teacher' ? '#f59e0b' : '#fff', p.role === 'teacher' ? 2.2 : 1.5));
   friends.forEach(fr => dot(fr.m.position.x, fr.m.position.z, '#6ee7b7', 2.5));
   guards.forEach(g => dot(g.m.position.x, g.m.position.z, g.chase ? '#f00' : '#38f'));
+  dot(guardPatrol.m.position.x, guardPatrol.m.position.z, Math.floor(performance.now() / 220) % 2 === 0 ? '#ef4444' : '#3b82f6', 4);
   lootItems.forEach(it => { if (it.m.visible) dot(it.m.position.x, it.m.position.z, it.kind === 'cloth' ? '#d966ff' : it.kind === 'bag' ? '#38bdf8' : '#fbbf24', 2); });
   if (!S.doc) dot(file.position.x, file.position.z, '#ff0', 4);
   else dot(beacon.position.x, beacon.position.z, '#0f6', 5);
