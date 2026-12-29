@@ -174,7 +174,8 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
    if(g.chase&&S.doc&&d<25)addWanted(0.04*k);
    tintGuard(g.m,g.chase);
    if(g.chase){const an=Math.atan2(player.position.x-p.x,player.position.z-p.z);const sp2=(.1+S.wanted*.02)*k;mvp(g.m,Math.sin(an)*sp2,Math.cos(an)*sp2);g.m.rotation.y=an;g.atk-=k;if(d<2&&!C.inCar&&g.atk<=0&&g.swing<=0){g.swing=18;g.hitDone=false;g.atk=70;sfx('whoosh')}if(d<2.8&&C.inCar)S.hp-=.15*k}
-   else{const t=g.pts[g.i],an=Math.atan2(t[0]-p.x,t[1]-p.z);p.x+=Math.sin(an)*.07*k;p.z+=Math.cos(an)*.07*k;g.m.rotation.y=an;if(Math.hypot(t[0]-p.x,t[1]-p.z)<1)g.i=(g.i+1)%g.pts.length}});
+   else if(g.waitT>0){g.waitT-=k}
+   else{const t=g.pts[g.i],an=Math.atan2(t[0]-p.x,t[1]-p.z);p.x+=Math.sin(an)*.07*k;p.z+=Math.cos(an)*.07*k;g.m.rotation.y=an;if(Math.hypot(t[0]-p.x,t[1]-p.z)<1){g.i=(g.i+1)%g.pts.length;g.waitT=45+Math.random()*50}}});
   if(S.wanted>0&&!guards.some(g=>g.chase&&g.down==0&&d2(g.m.position,player.position)<60)){if(--S.wantedT<=0){S.wanted=Math.max(0,S.wanted-.01*k)}}
   if(S.hp<=0){S.state='lose';C.inCar=false;player.visible=true;banner('WASTED','#ff3333');say('Attendance short ho gayi. E = retry',99999)}
  }

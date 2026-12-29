@@ -208,11 +208,13 @@ export function resolveCharCollisions(){
    if(d<PED_D&&d>.001){const h=(PED_D-d)*.5,nx=dx/d,nz=dz/d;mvp(a.m,nx*h,nz*h);mvp(b.m,-nx*h,-nz*h)}}}}
 export function alertGuard(){if(S.introOn||!AU.ctx||performance.now()-(AU.lastAlert||0)<6000)return;AU.lastAlert=performance.now();sfx('whistle');setTimeout(()=>sfx('bark'),500);const s=pick(SHOUTS);const g=guards.find(q=>q.chase&&q.down==0);shout(s[0],s[1],g?isCharFemale(g.m):false,S.hunter)}
 export const guards=[
- guard([[-6,8],[6,8]]),
+ guard([[-7,4.5],[7,4.5],[7,10.2],[-7,10.2]]),
  guard([[-12,-8],[-12,-50],[12,-50],[12,-8]],true),
- guard([[-70,-54],[70,-54]]),
+ guard([[-70,-52],[70,-52],[70,-58],[-70,-58]]),
  guard([[-12,-80],[12,-80],[12,-87],[-12,-87]]),
- guard([[40,-15],[110,-15],[110,-45],[40,-45]],true),guard([[-9,-98],[9,-98]]),guard([[135,-64],[175,-64],[175,-60],[135,-60]])];
+ guard([[40,-15],[110,-15],[110,-45],[40,-45]],true),
+ guard([[-10,-95],[10,-95],[10,-101],[-10,-101]]),
+ guard([[135,-64],[175,-64],[175,-60],[135,-60]])];
 // ---------- pedestrians & teachers ----------
 export const peds=[];const cols=[0x3d5a80,0xa23e48,0x5b8a72,0xc9a227,0x6d597a,0xe5e5e5,0x2f4858,0xb56576,0x8a5a44,0x4a6fa5];
 export function rpt(){let x,z;do{x=(Math.random()-.5)*300;z=-52+Math.random()*52}while(blocked(x,z,2)||inHall(x,z,3));return[x,z]}
