@@ -12,13 +12,28 @@ import { say } from '../ui/controls.js';
 // ---------- player ----------
 export const player=person({shirt:0xe8661a,long:true,pants:0x2a3f7a,skin:0xc99466,hair:0x0d0d0d,hairStyle:'short',bag:true,bagCol:0x222222,shoe:0xf2f2f2,lanyard:true,glasses:true});player.position.set(0,0,12);
 
-// ---------- car ----------
+// ---------- cars: red sports car + white campus club cars ----------
 export const car=new THREE.Group();
 const cb=new THREE.Mesh(new THREE.BoxGeometry(2.2,.9,4.4),new THREE.MeshStandardMaterial({color:0xdd2222}));cb.position.y=.8;car.add(cb);
 const cr=new THREE.Mesh(new THREE.BoxGeometry(1.9,.7,2.2),new THREE.MeshStandardMaterial({color:0x99ccee}));cr.position.set(0,1.45,-.2);car.add(cr);
 [[-1.1,1.4],[1.1,1.4],[-1.1,-1.4],[1.1,-1.4]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.4,12),new THREE.MeshStandardMaterial({color:0x111111}));w.rotation.z=Math.PI/2;w.position.set(p[0],.45,p[1]);car.add(w)});
-car.traverse(o=>{if(o.isMesh)o.castShadow=true});car.position.set(12,0,12);scene.add(car);
-export const C={h:Math.PI,v:0,inCar:false};car.rotation.y=C.h;
+car.traverse(o=>{if(o.isMesh)o.castShadow=true});car.position.set(12,0,12);car.userData={name:'Red Car',white:false,home:[12,12,Math.PI]};scene.add(car);
+
+function makeClubCar(x,z,ry){
+ const g=new THREE.Group(),wm=new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:.35,metalness:.1}),bm=new THREE.MeshStandardMaterial({color:0x1b222c,roughness:.7});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1.9,.62,3.4),wm);body.position.y=.62;g.add(body);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.8,.35,.9),wm);hood.position.set(0,.95,1.15);g.add(hood);
+ const seat1=new THREE.Mesh(new THREE.BoxGeometry(1.5,.28,.65),bm);seat1.position.set(0,1.02,.25);g.add(seat1);
+ const seat2=new THREE.Mesh(new THREE.BoxGeometry(1.5,.28,.65),bm);seat2.position.set(0,1.02,-.75);g.add(seat2);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.85,.12,2.4),wm);roof.position.set(0,2.05,-.25);g.add(roof);
+ [[-.82,.82],[.82,.82],[-.82,-1.3],[.82,-1.3]].forEach(([px,pz])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.1,6),bm);p.position.set(px,1.48,pz);g.add(p)});
+ [[-.95,1.1],[.95,1.1],[-.95,-1.1],[.95,-1.1]].forEach(([px,pz])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.32,12),bm);w.rotation.z=Math.PI/2;w.position.set(px,.38,pz);g.add(w)});
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ g.position.set(x,0,z);g.rotation.y=ry;g.userData={name:'White Club Car',white:true,home:[x,z,ry]};scene.add(g);return g;
+}
+export const clubCars=[makeClubCar(-12,0,Math.PI),makeClubCar(24,-56,Math.PI/2),makeClubCar(120,-28,-Math.PI/2),makeClubCar(-135,-55,0)];
+export const vehicles=[car,...clubCars];
+export const C={h:Math.PI,v:0,inCar:false,veh:car};car.rotation.y=C.h;
 // ---------- mission ----------
 export const file=new THREE.Mesh(new THREE.BoxGeometry(1,.2,1.4),new THREE.MeshBasicMaterial({color:0xffee00}));file.position.set(0,.98,-113.4);scene.add(file);
 export const beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,40,16,1,true),new THREE.MeshBasicMaterial({color:0x00ff66,transparent:true,opacity:.35}));beacon.position.set(165,20,-42);beacon.visible=false;scene.add(beacon);
@@ -46,6 +61,18 @@ export const SHOUTS=[['Ruko! Pakdo usse!','रुको! पकड़ो उस�
 
 
 
+const GUARD_LINES=[
+ ['Beta aapki class kahan hai?','बेटा, आपकी क्लास कहाँ है?'],
+ ['Attendance kitni hai tumhari?!','अटेंडेंस कितनी है तुम्हारी?!'],
+ ['ID card dikha! Gate pass kahan hai?','आईडी कार्ड दिखा! गेट पास कहाँ है?']
+];
+const TEACHER_LINES=[
+ ['Attendance kitni hai tumhari?!','अटेंडेंस कितनी है तुम्हारी?!'],
+ ['ID card dikha! Class me kyun nahi aaye?','आईडी कार्ड दिखा! क्लास में क्यों नहीं आए?'],
+ ['Assignment kal subah 9 baje submit chahiye!','असाइनमेंट कल सुबह 9 बजे सबमिट चाहिए!'],
+ ['Lab me kyun nahi aaye? Back lagwa doon kya?','लैब में क्यों नहीं आए? बैक लगवा दूँ क्या?']
+];
+
 export function npcBumpShout(ent,isGuard){
  if(S.hunter)return;
  const now=performance.now();
@@ -53,16 +80,19 @@ export function npcBumpShout(ent,isGuard){
  if(now-S.lastBumpShout<2600)return;
  ent.bumpCD=now+4500;S.lastBumpShout=now;
  const isNpcFem=isCharFemale(ent.m),isPlayerFem=(S.playerKind==='michelle');
- const en=isGuard?'Beta aapki class kahan hai?'
-  :(isPlayerFem?'Dekh ke nahi chal pa rahi, abhi nikalun teri hekdi!':'Dekh ke nahi chal pa raha, abhi nikalun teri hekdi!');
- const hi=isGuard?'बेटा, आपकी क्लास कहाँ है?'
-  :(isPlayerFem?'देख के नहीं चल पा रही, अभी निकालूं तेरी हेकड़ी!':'देख के नहीं चल पा रहा, अभी निकालूं तेरी हेकड़ी!');
+ let en,hi;
+ if(isGuard){[en,hi]=pick(GUARD_LINES)}
+ else if(ent.role==='teacher'){[en,hi]=pick(TEACHER_LINES)}
+ else{
+  en=isPlayerFem?'Dekh ke nahi chal pa rahi, abhi nikalun teri hekdi!':'Dekh ke nahi chal pa raha, abhi nikalun teri hekdi!';
+  hi=isPlayerFem?'देख के नहीं चल पा रही, अभी निकालूं तेरी हेकड़ी!':'देख के नहीं चल पा रहा, अभी निकालूं तेरी हेकड़ी!';
+ }
  ent.shoutT=75;
  const an=Math.atan2(player.position.x-ent.m.position.x,player.position.z-ent.m.position.z);
  ent.m.rotation.y=an;
  sfx('bump');
- const who=isGuard?(isNpcFem?'Guard Ma\'am: ':'Guard: '):(isNpcFem?'Didi: ':'Bhai: ');
- say(who+en,190);
+ const who=isGuard?(isNpcFem?'Guard Ma\'am: ':'Guard: '):(ent.role==='teacher'?(isNpcFem?'Prof. Ma\'am: ':'Prof. Sir: '):(isNpcFem?'Didi: ':'Bhai: '));
+ say(who+en,200);
  shout(en,hi,isNpcFem)}
 export function resolveCharCollisions(){
  if(player.position.y>1.75)return;
@@ -95,7 +125,38 @@ export const guards=[
  guard([[-70,-54],[70,-54]]),
  guard([[-12,-80],[12,-80],[12,-87],[-12,-87]]),
  guard([[40,-15],[110,-15],[110,-45],[40,-45]],true),guard([[-9,-98],[9,-98]]),guard([[135,-64],[175,-64],[175,-60],[135,-60]])];
-// ---------- pedestrians ----------
+// ---------- pedestrians & teachers ----------
 export const peds=[];const cols=[0x3d5a80,0xa23e48,0x5b8a72,0xc9a227,0x6d597a,0xe5e5e5,0x2f4858,0xb56576,0x8a5a44,0x4a6fa5];
 export function rpt(){let x,z;do{x=(Math.random()-.5)*300;z=-52+Math.random()*52}while(blocked(x,z,2)||inHall(x,z,3));return[x,z]}
-for(let i=0;i<28;i++){const m=person({shirt:cols[i%cols.length],female:Math.random()<.4,long:Math.random()<.3,bag:Math.random()<.65,lanyard:Math.random()<.7,glasses:Math.random()<.18});const[x,z]=rpt();m.position.set(x,0,z);peds.push({m,tx:x,tz:z,down:0})}
+for(let i=0;i<28;i++){const isTeacher=i<6;const m=person({shirt:isTeacher?0x2b3a4a:cols[i%cols.length],female:Math.random()<.4,long:isTeacher||Math.random()<.3,bag:!isTeacher&&Math.random()<.65,lanyard:true,glasses:isTeacher||Math.random()<.18,vest:isTeacher});const[x,z]=rpt();m.position.set(x,0,z);peds.push({m,tx:x,tz:z,down:0,role:isTeacher?'teacher':'student'})}
+
+// ---------- cafe friends: hang out at cafes and ask for treats ("chal kuch khila be") ----------
+const FRIEND_LINES=[
+ ['Chal kuch khila be! Subah se sirf paani piya hai!','चल कुछ खिला बे! सुबह से सिर्फ पानी पिया है!'],
+ ['Oye treat de yaar! Chal kuch khila be!','ओए ट्रीट दे यार! चल कुछ खिला बे!'],
+ ['Bhai Maggi ya Samosa mangwa de, bhookh lagi hai!','भाई मैगी या समोसा मंगवा दे, भूख लगी है!'],
+ ['Cold coffee pila de bhai, 8 AM lecture ne maar daala!','कोल्ड कॉफी पिला दे भाई, 8 बजे के लेक्चर ने मार डाला!']
+];
+export const friends=[
+ {name:'Rohan',x:-122,z:-10,fem:false,shirt:0xe07a5f},
+ {name:'Priya',x:-60,z:-4,fem:true,shirt:0x81b29a},
+ {name:'Aman',x:128,z:-6,fem:false,shirt:0x3d405b},
+ {name:'Kabir',x:152,z:-30,fem:false,shirt:0xf2cc8f},
+ {name:'Sneha',x:-93,z:-6,fem:true,shirt:0xb56576},
+ {name:'Vikram',x:-162,z:-98,fem:false,shirt:0x457b9d}
+].map(f=>{
+ const m=person({shirt:f.shirt,female:f.fem,long:true,bag:true,lanyard:true});
+ m.position.set(f.x,0,f.z);m.rotation.y=0;
+ return{...f,m,cd:0};
+});
+export function greetFriend(fr,force=false){
+ const now=performance.now();
+ if(!force&&now<fr.cd)return;
+ fr.cd=now+12000;
+ fr.m.rotation.y=Math.atan2(player.position.x-fr.m.position.x,player.position.z-fr.m.position.z);
+ fr.m.userData.emote='wave';setTimeout(()=>{fr.m.userData.emote=null},2000);
+ const[en,hi]=pick(FRIEND_LINES);
+ sfx('pop');
+ say(fr.name+': '+en,220);
+ shout(en,hi,fr.fem);
+}

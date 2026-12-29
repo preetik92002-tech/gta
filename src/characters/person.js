@@ -85,5 +85,33 @@ export function animP(g,k){const u=g.userData,l=u.limbs;if(u.glb){animGLB(g,k);r
  l.armL.rotation.z=.05;l.armR.rotation.z=-.05;
  // blink every 2-6 s and glance around when idle
  if(t>(u.nb||0)){u.nb=t+2+Math.random()*4;u.bu=t+.14}const bl=t<(u.bu||0)?.12:1;l.eyes.forEach(e=>e.scale.y=bl);
- l.head.rotation.y=Math.sin(t*.45+u.phase)*.28*(1-A)}
+ l.head.rotation.y=Math.sin(t*.45+u.phase)*.28*(1-A);
+ // mid-air jump pose
+ if(g.position.y>.22&&!u.emote){
+  l.armL.rotation.x=-.9;l.armR.rotation.x=-.9;l.armL.rotation.z=.35;l.armR.rotation.z=-.35;
+  l.kneeL.rotation.x=.75;l.kneeR.rotation.x=.45;l.legL.rotation.x=-.45;l.legR.rotation.x=-.25;
+ }
+ // character emotes: wave, clap, dance, shake (handshake), slap
+ if(u.emote){
+  const em=u.emote,et=t*8;
+  if(em==='wave'){
+   l.armR.rotation.x=-2.7;l.armR.rotation.z=-.35+Math.sin(et*1.4)*.45;l.elbR.rotation.x=-.35+Math.sin(et*1.4)*.25;
+   l.head.rotation.z=.08;
+  }else if(em==='clap'){
+   l.armL.rotation.x=-1.35;l.armR.rotation.x=-1.35;
+   l.armL.rotation.z=-.45+Math.abs(Math.sin(et*1.6))*.32;l.armR.rotation.z=.45-Math.abs(Math.sin(et*1.6))*.32;
+   l.elbL.rotation.x=-1.15;l.elbR.rotation.x=-1.15;
+  }else if(em==='dance'){
+   l.rig.position.y=.93+Math.abs(Math.sin(et*1.2))*.09;
+   l.rig.rotation.y=Math.sin(et*.6)*.35;l.rig.rotation.z=Math.sin(et*.6)*.08;
+   l.armL.rotation.x=-1.5+Math.sin(et*1.2)*.9;l.armR.rotation.x=-1.5-Math.sin(et*1.2)*.9;
+   l.armL.rotation.z=.45;l.armR.rotation.z=-.45;
+   l.kneeL.rotation.x=Math.max(0,Math.sin(et*1.2))*.6;l.kneeR.rotation.x=Math.max(0,-Math.sin(et*1.2))*.6;
+  }else if(em==='shake'){
+   l.armR.rotation.x=-1.25+Math.sin(et*1.5)*.22;l.elbR.rotation.x=-.3;l.rig.rotation.x=.08;
+  }else if(em==='slap'){
+   l.armR.rotation.x=-1.8;l.armR.rotation.z=-.9+Math.sin(et*2.2)*.8;l.elbR.rotation.x=-.4;
+  }
+ }
+}
 export function mvp(o,dx,dz){if(!blocked(o.position.x+dx,o.position.z,.6))o.position.x+=dx;if(!blocked(o.position.x,o.position.z+dz,.6))o.position.z+=dz;o.position.x=Math.max(-LIM,Math.min(LIM,o.position.x));o.position.z=Math.max(-LIM,Math.min(LIM,o.position.z))}

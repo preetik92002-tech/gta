@@ -34,7 +34,20 @@ function bld(name,x,z,w,d,h,o={}){
  if(o.label){const l=label(o.label);l.position.set(x,h+4,z);scene.add(l)}
  const solid=o.solid!==false;boxes.push({x,z,w,d,rot,solid});mapRects.push({x,z,w,d,rot,col:o.color!=null?o.color:0xa4492f});return gp}
 // ---------- enterable buildings: hollow shells with doors, corridors, classrooms, library, canteen, director's office ----------
-export const cafes=[]; export const halls=[]; export const places=[]; export const seatDefs=[]; const IM={}; export const inHall=(x,z,m=0)=>halls.some(hh=>Math.abs(x-hh.x)<hh.w/2+m&&Math.abs(z-hh.z)<hh.d/2+m);
+export const cafes=[]; export const halls=[]; export const places=[]; export const seatDefs=[]; const elevs=[]; const IM={}; export const inHall=(x,z,m=0)=>halls.some(hh=>Math.abs(x-hh.x)<hh.w/2+m&&Math.abs(z-hh.z)<hh.d/2+m);
+export function floorHeightAt(x,z,curY=0){
+ let best=0;
+ for(const e of elevs){
+  if(x>=e.x0&&x<=e.x1&&z>=e.z0&&z<=e.z1){
+   if(e.type==='stair'){
+    const t=Math.max(0,Math.min(1,(e.z1-z)/Math.max(.1,e.z1-e.z0)));
+    const h=e.y0+(e.y1-e.y0)*t;
+    if(curY>=h-.9)best=Math.max(best,h);
+   }else if(curY>=e.y-1.1){best=Math.max(best,e.y)}
+  }
+ }
+ return best;
+}
 const tileTex=speck([206,201,188],8,3500,true);
 function mkIM(){const M=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
  Object.assign(IM,{plaster:M(0xe9e2cf),floor:new THREE.MeshStandardMaterial({map:tileTex,roughness:.45}),wood:M(0x8a5a32,.7),board:M(0x1f4a35,.8),metal:M(0x5a5f66,.5),dark:M(0x2a2a30),red:M(0xa83232),book:M(0x7a4a2a),
@@ -59,6 +72,18 @@ function hbld(kind,x,z,w,d,h,o={}){
  const ix0=xl+T,ix1=xr-T,izn=zn+T,izs=zs-T;
  {const gm=new THREE.MeshStandardMaterial({color:0x6a8fb0,roughness:.1,metalness:.6,emissive:0x0a1520});for(let px=xl+3.5;px<xr-2;px+=5.5){if(Math.abs(px-x)<gw/2+1.6)continue;for(const[zz,ry]of[[zs+.03,0],[zs-T-.03,Math.PI]]){const g=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.2),gm);g.position.set(px,1.9,zz);g.rotation.y=ry;scene.add(g)}}}
  if(o.sign)sign(o.sign,Math.min(10,w*.4),.9,0x1c4a35,'#ffe9a8',x-gw/2-Math.min(10,w*.4)/2-.8,2.9,zs+.03,0);
+ if(h>=7.5){
+  const gm2=new THREE.MeshStandardMaterial({color:0x6a8fb0,roughness:.12,metalness:.65,emissive:0x0a1826});
+  const bandM=new THREE.MeshStandardMaterial({color:0xd8ccb8,roughness:.85});
+  for(let fy=H;fy<h-1.5;fy+=3.6){
+   const ledge=new THREE.Mesh(new THREE.BoxGeometry(w+.35,.28,d+.35),bandM);
+   ledge.position.set(x,fy,z);ledge.castShadow=ledge.receiveShadow=true;scene.add(ledge);
+   for(let px=xl+3.2;px<xr-2.2;px+=5.2){
+    const wg=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.5),gm2);
+    wg.position.set(px,fy+1.8,zs+.04);scene.add(wg);
+   }
+  }
+ }
  const lights=(zA,zB,step=7)=>{for(let lx=ix0+4;lx<ix1;lx+=step)for(let lz=zA;lz<=zB;lz+=step)fb('light',1.7,.05,.5,lx,H-.04,lz)};
  if(kind=='class'){const Cd=3.6,zp=izs-Cd,n=Math.max(2,Math.floor((w-2*T)/6.2)),rw=(w-2*T)/n,rzn=izn,rzs=zp-T,dg=2.6,types=['class','class','lab','class','class','lab','class','seminar'];
   for(let i=0;i<n;i++){const rx0=ix0+i*rw,rx1=rx0+rw,rc=(rx0+rx1)/2,ty=types[i%types.length],rzc=(rzn+rzs)/2;
@@ -130,6 +155,14 @@ function hbld(kind,x,z,w,d,h,o={}){
   fb('wood',3.2,.08,1.4,x,.78,izn+3.4);fb('dark',3,.72,1.2,x,.38,izn+3.4);fb('dark',.7,.55,.7,x,.3,izn+2.3);fb('wood',9,2.3,.5,x,1.15,izn+.3);for(let lv=0;lv<3;lv++)fb('book',8.6,.42,.44,x,.5+lv*.7,izn+.34);fb('red',.1,1.3,1.8,x-5.8,1.5,izn+4);
   for(const [a,b] of[[ix0,x-8],[x+8,ix1]])for(let r=0;r<2;r++)for(let c=0;c<3;c++){const px=a+(b-a)*(c+.5)/3,pz=izn+2.2+r*2.6;fb('wood',1.4,.06,.7,px,.75,pz);fb('metal',.06,.72,.06,px-.6,.37,pz);fb('metal',.06,.72,.06,px+.6,.37,pz);fb('dark',.5,.35,.05,px,1.0,pz-.25);fb('screen',.44,.28,.02,px,1.0,pz-.22)}
   fb('wood',6,1.1,1.2,x-10,.55,izs-7);fb('yellow',2,.3,.05,x-10,1.4,izs-7.65);fb('dark',3,.45,.8,x+10,.25,izs-6);fb('dark',3,.45,.8,x+10,.25,izs-8.5);for(const px of[x-14,x+14])fb('red',.6,.9,.6,px,.45,izs-2);
+  // Walkable staircase + 2nd Floor mezzanine inside Admin Tower
+  const sx0=x+11,sx1=x+15,sz0=izs-9.5,sz1=izs-2.5,fh=3.8;
+  for(let st=0;st<12;st++){const f=(st+.5)/12,sy=f*fh,sz=sz1-(sz1-sz0)*f;fb('metal',3.6,.22,(sz1-sz0)/11,(sx0+sx1)/2,sy-.1,sz)}
+  elevs.push({type:'stair',x0:sx0-.4,x1:sx1+.4,z0:sz0-.4,z1:sz1+.4,y0:.12,y1:fh});
+  fb('wood',w-2*T,.24,6.5,x,fh-.12,izn+3.5);
+  fb('metal',w-2*T,.95,.08,x,fh+.48,izn+6.7);
+  sign('FLOOR 2  •  EXAM CELL & PLACEMENT OFFICE',9,.7,0x1c4a35,'#ffe9a8',x,fh+2.2,izn+6.65,0);
+  elevs.push({type:'slab',x0:ix0,x1:ix1,z0:izn,z1:izn+7.2,y:fh});
   lights(rz+3,izs-1,7)}
  for(const k in F){const m=new THREE.Mesh(mergeGeometries(F[k]),IM[k]);if(k!='light'&&k!='screen'){m.castShadow=m.receiveShadow=true}scene.add(m)}
  halls.push({x,z:zs-Di/2,w,d:Di});if(o.label)places.push({name:o.label,x,z});mapRects.push({x,z,w,d,rot:0,col:o.color!=null?o.color:0xa4492f});

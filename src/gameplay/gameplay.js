@@ -46,3 +46,45 @@ export function melee(kind){if(S.introOn||S.state!='play'||C.inCar||S.atkCD>0)re
 export const pickups=[[-40,-30],[40,-30],[-100,-30],[110,-22],[0,-62],[-30,10],[30,10]].map(([x,z])=>{const g=new THREE.Group();
  g.add(new THREE.Mesh(new THREE.BoxGeometry(.6,.6,.6),new THREE.MeshStandardMaterial({color:0x1fa04a,emissive:0x0b4a1f,roughness:.5})),new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.62),new THREE.MeshBasicMaterial({color:0xffffff})),new THREE.Mesh(new THREE.BoxGeometry(.14,.5,.62),new THREE.MeshBasicMaterial({color:0xffffff})));
  g.position.set(x,.8,z);scene.add(g);return{m:g,t:0}});
+
+// ---------- PUBG-style ground loot: Clothes, Bags, and Food/Drinks ----------
+const LOOT_DEFS=[
+ {kind:'cloth',name:'Black Hoodie',x:-18,z:2,col:0x1e222b,beam:0xd966ff},
+ {kind:'cloth',name:'IIT Varsity Jacket',x:18,z:-24,col:0x1c4a35,beam:0xd966ff},
+ {kind:'cloth',name:'Desi Kurta',x:-85,z:-22,col:0xf4a261,beam:0xd966ff},
+ {kind:'cloth',name:'Lab Coat',x:55,z:-56,col:0xf8f9fa,beam:0xd966ff},
+ {kind:'bag',name:'Backpack Lv.1',lv:1,max:6,x:-24,z:-12,col:0x3b82f6,beam:0x38bdf8},
+ {kind:'bag',name:'Backpack Lv.2',lv:2,max:8,x:72,z:-34,col:0x0284c7,beam:0x38bdf8},
+ {kind:'bag',name:'Backpack Lv.3',lv:3,max:10,x:0,z:-108,y:3.9,col:0x1e3a8a,beam:0x38bdf8},
+ {kind:'food',name:'Energy Drink',hp:15,st:40,boost:1200,x:8,z:-16,col:0x38bdf8,beam:0xfbbf24},
+ {kind:'food',name:'Painkiller',hp:35,st:15,boost:600,x:-52,z:-52,col:0xf59e0b,beam:0xfbbf24},
+ {kind:'food',name:'Maggi Box',hp:30,st:20,boost:0,x:115,z:-18,col:0xfacc15,beam:0xfbbf24},
+ {kind:'food',name:'Samosa Pack',hp:20,st:10,money:20,x:-145,z:-52,col:0xea580c,beam:0xfbbf24}
+];
+export const lootItems=LOOT_DEFS.map(d=>{
+ const g=new THREE.Group();
+ const box=new THREE.Mesh(d.kind==='bag'?new THREE.BoxGeometry(.55,.65,.35):d.kind==='cloth'?new THREE.BoxGeometry(.68,.24,.55):new THREE.CylinderGeometry(.18,.18,.48,10),
+  new THREE.MeshStandardMaterial({color:d.col,emissive:d.col,emissiveIntensity:.25,roughness:.45}));
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.22,2.6,8,1,true),new THREE.MeshBasicMaterial({color:d.beam,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));
+ beam.position.y=1.1;g.add(box,beam);
+ g.position.set(d.x,(d.y||0)+.45,d.z);scene.add(g);
+ return{...d,m:g,t:0,baseY:(d.y||0)+.45};
+});
+export function collectLoot(it){
+ it.m.visible=false;it.t=2400;sfx('pop');
+ if(it.kind==='cloth'){
+  S.outfit=it.name;
+  if(player.userData.mat)player.userData.mat.color.setHex(it.col);
+  if(player.userData.glb)player.userData.glb.mats.forEach(m=>{if(m.color)m.color.setHex(it.col).lerp(new THREE.Color(0xffffff),.35)});
+  say('PUBG Loot: '+it.name+' pehen liya! Swag +100.',140);
+ }else if(it.kind==='bag'){
+  if(it.lv>S.bagLv){S.bagLv=it.lv;S.maxHeal=it.max}
+  S.healItems=Math.min(S.maxHeal,S.healItems+1);
+  say('PUBG Loot: '+it.name+' mila! Max Chai-Bandage: '+S.maxHeal,140);
+ }else{
+  S.hp=Math.min(100,S.hp+(it.hp||0));S.st=Math.min(100,S.st+(it.st||0));
+  if(it.boost)S.boostT=Math.max(S.boostT,it.boost);
+  if(it.money)S.money+=it.money;
+  say('PUBG Loot: '+it.name+'! HP +'+ (it.hp||0) + (it.boost?' + Energy Boost!':''),130);
+ }
+}

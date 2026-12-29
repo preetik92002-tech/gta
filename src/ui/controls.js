@@ -5,7 +5,7 @@ import { cam, r } from '../core/scene.js';
 import { AU, auSetVol } from '../audio/audio.js';
 import { cin, clearCinTimers, cancelSpeech, introKey } from '../intro/cinematic.js';
 import { d2 } from '../world/campus.js';
-import { player, car, C, file, beacon, guards } from '../characters/entities.js';
+import { player, car, vehicles, C, file, beacon, guards, friends, greetFriend } from '../characters/entities.js';
 import { setMode, takedown, melee, startHeal } from '../gameplay/gameplay.js';
 import { nearCafe, openMenu, closeMenu, order } from './cafes.js';
 import { toggleMap, syncPins } from './bigmap.js';
@@ -60,12 +60,15 @@ export function interact() {
   }
   if (S.state == 'win' || S.state == 'lose') { reset(); return; }
   if (C.inCar) {
+    const veh = C.veh || car;
     C.inCar = false;
     player.visible = true;
-    player.position.set(car.position.x + Math.cos(C.h) * 2.5, 0, car.position.z - Math.sin(C.h) * 2.5);
+    player.position.set(veh.position.x + Math.cos(C.h) * 2.5, 0, veh.position.z - Math.sin(C.h) * 2.5);
     C.v = 0;
     return;
   }
+  const nearFr = friends.find(fr => d2(player.position, fr.m.position) < 3.4);
+  if (nearFr && !nearCafe()) { greetFriend(nearFr, true); return; }
   if (!S.doc && !S.hunter && d2(player.position, file.position) < 4) {
     S.doc = true; file.visible = false; beacon.visible = true; addWanted(1);
     say('File mil gayi! Ab 75% attendance pakki — Canteen bhaago (hari beam, right side)!');
@@ -73,10 +76,23 @@ export function interact() {
     S.doc = false; S.state = 'win'; S.money += 500; beacon.visible = false; S.wanted = 0;
     banner('MISSION PASSED', '#ffd700');
     say('+Rs.500! Canteen wale bhaiya ne free chai aur 2 samosa diya. (E = replay)', 99999);
-  } else if (d2(player.position, car.position) < 5) {
-    C.inCar = true; player.visible = false;
-    say('Gaadi me baith gaye — bina license ke! W/S chalao, A/D mod, Space brake.', 200);
+  } else {
+    const nearVeh = vehicles.find(v => d2(player.position, v.position) < 5);
+    if (nearVeh) {
+      C.veh = nearVeh; C.h = nearVeh.rotation.y; C.v = 0; C.inCar = true; player.visible = false;
+      say((nearVeh.userData.name || 'Gaadi') + ' me baith gaye! W/S chalao, A/D mod, Space brake.', 200);
+    }
   }
+}
+
+export function triggerEmote(type) {
+  if (S.introOn || S.state != 'play' || C.inCar) return;
+  if (type === 'slap') { melee('slap'); S.emote = 'slap'; S.emoteT = 28; player.userData.emote = 'slap'; return; }
+  S.emote = type; S.emoteT = 150; player.userData.emote = type;
+  const labels = { wave: 'Haath hilaya! (Wave)', clap: 'Taaliyan! (Clap)', dance: 'Full vibe dance!', shake: 'Handshake! Mil ke accha laga bhai!' };
+  const nearFr = type === 'shake' && friends.find(fr => d2(player.position, fr.m.position) < 4.5);
+  if (nearFr) { greetFriend(nearFr, true); return; }
+  say(labels[type] || type, 90);
 }
 
 // Reset run state (used on retry, mode toggle, and Back to Menu)
@@ -84,9 +100,11 @@ export function reset() {
   banner('');
   player.visible = true;
   C.inCar = false;
+  C.veh = car;
   player.position.set(0, 0, 12);
-  car.position.set(12, 0, 12);
+  vehicles.forEach(v => { const h = v.userData.home; if (h) { v.position.set(h[0], 0, h[1]); v.rotation.y = h[2]; } });
   C.h = Math.PI; C.v = 0;
+  S.emote = null; S.emoteT = 0; player.userData.emote = null;
   S.hp = 100; S.st = 100; S.doc = false; S.wanted = 0; S.state = 'play';
   file.visible = !S.hunter; beacon.visible = false;
   guards.forEach(g => {
@@ -136,11 +154,18 @@ export function initControls() {
     }
     if (!S.introOn && e.code == 'KeyF') takedown();
     if (!S.introOn && e.code == 'KeyJ') melee('punch');
-    if (!S.introOn && e.code == 'KeyK') melee('slap');
+    if (!S.introOn && e.code == 'KeyK') triggerEmote('slap');
     if (!S.introOn && e.code == 'KeyL') melee('push');
+    if (!S.introOn && e.code == 'Digit1') triggerEmote('wave');
+    if (!S.introOn && e.code == 'Digit2') triggerEmote('clap');
+    if (!S.introOn && e.code == 'Digit3') triggerEmote('dance');
+    if (!S.introOn && e.code == 'Digit4') triggerEmote('shake');
     if (!S.introOn && e.code == 'KeyQ') startHeal();
     if (!S.introOn && e.code == 'KeyH') setMode(!S.hunter);
     if (e.code == 'KeyE' && !S.introOn) interact();
+  });
+  document.querySelectorAll('#emoteBar button').forEach(b => {
+    b.onclick = e => { e.stopPropagation(); triggerEmote(b.dataset.em); };
   });
   addEventListener('keyup', e => S.keys[e.code] = false);
   r.domElement.addEventListener('click', () => {

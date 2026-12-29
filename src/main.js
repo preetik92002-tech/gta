@@ -6,11 +6,11 @@ import { scene, cam, r, hemi, sun, sky, sunVec } from './core/scene.js';
 import { sfx } from './audio/audio.js';
 import { initVoice } from './audio/voice.js';
 import { SHOTS, cin, cinFrame, initIntroUI } from './intro/cinematic.js';
-import { inHall, inLight, sway, d2, blocked, LIM, camClip } from './world/campus.js';
+import { inHall, inLight, sway, d2, blocked, LIM, camClip, floorHeightAt } from './world/campus.js';
 import { animP, mvp } from './characters/person.js';
-import { player, car, C, file, beacon, guards, peds, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
+import { player, car, vehicles, C, file, beacon, guards, peds, friends, greetFriend, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
 import { tintGuard, seated, initModels, getLoadProgress } from './characters/loaders.js';
-import { lamp, knife, pickups, fxList, hurt, losBlocked, initGameplay } from './gameplay/gameplay.js';
+import { lamp, knife, pickups, lootItems, collectLoot, fxList, hurt, losBlocked, initGameplay } from './gameplay/gameplay.js';
 import { cup, initCafes } from './ui/cafes.js';
 import { pinMeshes, drawBigMap, initBigMap } from './ui/bigmap.js';
 import { say, banner, addWanted, initControls } from './ui/controls.js';
@@ -131,24 +131,26 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
  scene.fog.color.copy(nightCol).lerp(fogDay,S.hunter?dayness:Math.max(dayness,.45));r.toneMappingExposure=S.hunter?.5+dayness*.35:.75+lit*.35;
  if(!S.introOn&&S.state=='play'&&!S.menuOpen){
   if(C.inCar){
-   const acc=((S.keys.KeyW||S.keys.ArrowUp)?1:0)-((S.keys.KeyS||S.keys.ArrowDown)?1:0);C.v+=acc*.012*k;C.v*=S.keys.Space?.94:.99;C.v=Math.max(-.25,Math.min(.55,C.v));
+   const veh=C.veh||car,maxSp=veh.userData.white?.42:.55;
+   const acc=((S.keys.KeyW||S.keys.ArrowUp)?1:0)-((S.keys.KeyS||S.keys.ArrowDown)?1:0);C.v+=acc*.012*k;C.v*=S.keys.Space?.94:.99;C.v=Math.max(-.25,Math.min(maxSp,C.v));
    const steer=(((S.keys.KeyA||S.keys.ArrowLeft)?1:0)-((S.keys.KeyD||S.keys.ArrowRight)?1:0))*.035*Math.min(1,Math.abs(C.v)*3)*Math.sign(C.v||1);C.h+=steer*k;
-   const nx=car.position.x+Math.sin(C.h)*C.v*k,nz=car.position.z+Math.cos(C.h)*C.v*k;
-   if(blocked(nx,nz,2)){if(Math.abs(C.v)>.2)S.hp-=Math.abs(C.v)*8;C.v*=-.3}else{car.position.x=Math.max(-LIM,Math.min(LIM,nx));car.position.z=Math.max(-LIM,Math.min(LIM,nz))}
-   car.rotation.y=C.h;player.position.set(car.position.x,0,car.position.z);
+   const nx=veh.position.x+Math.sin(C.h)*C.v*k,nz=veh.position.z+Math.cos(C.h)*C.v*k;
+   if(blocked(nx,nz,2)){if(Math.abs(C.v)>.2)S.hp-=Math.abs(C.v)*8;C.v*=-.3}else{veh.position.x=Math.max(-LIM,Math.min(LIM,nx));veh.position.z=Math.max(-LIM,Math.min(LIM,nz))}
+   veh.rotation.y=C.h;player.position.set(veh.position.x,0,veh.position.z);
    const ty=C.h+Math.PI;const dy=((ty-S.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;S.yaw+=dy*.04*k;
-   peds.forEach(p=>{if(p.down==0&&Math.abs(C.v)>.12&&d2(p.m.position,car.position)<2.2){hit(p);addWanted(1);say('Arre! Bechare ko mat uda, bhai!',120)}});
-   guards.forEach(g=>{if(g.down==0&&Math.abs(C.v)>.12&&d2(g.m.position,car.position)<2.4){hit(g);g.chase=false;addWanted(2)}});
+   peds.forEach(p=>{if(p.down==0&&Math.abs(C.v)>.12&&d2(p.m.position,veh.position)<2.2){hit(p);addWanted(1);say('Arre! Bechare ko mat uda, bhai!',120)}});
+   guards.forEach(g=>{if(g.down==0&&Math.abs(C.v)>.12&&d2(g.m.position,veh.position)<2.4){hit(g);g.chase=false;addWanted(2)}});
   }else{
    let f=((S.keys.KeyW||S.keys.ArrowUp)?1:0)-((S.keys.KeyS||S.keys.ArrowDown)?1:0),s=((S.keys.KeyD||S.keys.ArrowRight)?1:0)-((S.keys.KeyA||S.keys.ArrowLeft)?1:0);
    const run=(S.keys.ShiftLeft||S.keys.ShiftRight)&&S.st>0&&(f||s);const sp=(run?.18:.1)*k*(S.healT>0?.4:1)*(S.boostT>0?1.25:1);
    if(run)S.st-=.6*k*(S.boostT>0?.3:1);else S.st=Math.min(100,S.st+.4*k);
    if(f||s){const l=Math.hypot(f,s);f/=l;s/=l;const dx=(-Math.sin(S.yaw)*f+Math.cos(S.yaw)*s)*sp,dz=(-Math.cos(S.yaw)*f-Math.sin(S.yaw)*s)*sp;mvp(player,dx,dz);if(!(S.viewFPP||S.ads))player.rotation.y=Math.atan2(dx,dz)}
    if(S.viewFPP||S.ads)player.rotation.y=S.yaw+Math.PI;
-   if(S.keys.Space&&player.position.y<=.01)S.vy=.25;S.vy-=.012*k;player.position.y=Math.max(0,player.position.y+S.vy*k);if(player.position.y==0)S.vy=0;
+   const gy=floorHeightAt(player.position.x,player.position.z,player.position.y);
+   if(S.keys.Space&&player.position.y<=gy+.04)S.vy=.25;S.vy-=.012*k;player.position.y=Math.max(gy,player.position.y+S.vy*k);if(player.position.y<=gy+.001)S.vy=0;
   }
   peds.forEach(p=>stepPed(p,k,1));
-  if(!C.inCar)resolveCharCollisions();
+  if(!C.inCar){resolveCharCollisions();friends.forEach(fr=>{if(d2(fr.m.position,player.position)<4.5)greetFriend(fr,false)})}
   guards.forEach(g=>{const p=g.m.position;if(g.down>0){if(--g.down==0){g.m.rotation.x=0;p.y=0;g.hp=60;if(g.dog)g.dog.visible=true}return}
    const d=d2(p,player.position);
    if(g.stun>0){g.stun-=k;g.swing=0;g.m.rotation.x=-.35;return}g.m.rotation.x=0;
@@ -172,9 +174,12 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
  if(S.boostT>0)S.boostT-=k;if(S.eatT>0)S.eatT-=k;if(S.atkCD>0)S.atkCD-=k;if(S.immune>0)S.immune-=k;if(S.shakeT>0)S.shakeT-=k;
  if(S.healT>0&&S.state=='play'){S.healT-=k;if(S.healT<=0){S.hp=Math.min(100,S.hp+40);S.healItems--;S.immune=240;sfx('stinger');say('Chai peeke fresh! 4 second immunity.',150)}}
  $('healWrap').style.display=S.healT>0?'block':'none';$('healBar').style.width=S.healT>0?((1-S.healT/120)*100)+'%':'0';
- pickups.forEach(pk=>{if(!pk.m.visible){if((pk.t-=k)<=0)pk.m.visible=true;return}pk.m.rotation.y+=.04*k;pk.m.position.y=.8+Math.sin(performance.now()/300)*.15;if(!S.introOn&&S.healItems<5&&d2(pk.m.position,player.position)<1.6){S.healItems++;pk.m.visible=false;pk.t=2400;sfx('pop');say('Chai-bandage mila! Q se use karo.',100)}});
+ if(S.emoteT>0){S.emoteT-=k;if(S.emoteT<=0){S.emote=null;player.userData.emote=null}}
+ pickups.forEach(pk=>{if(!pk.m.visible){if((pk.t-=k)<=0)pk.m.visible=true;return}pk.m.rotation.y+=.04*k;pk.m.position.y=.8+Math.sin(performance.now()/300)*.15;if(!S.introOn&&S.healItems<S.maxHeal&&d2(pk.m.position,player.position)<1.6){S.healItems++;pk.m.visible=false;pk.t=2400;sfx('pop');say('Chai-bandage mila! Q se use karo.',100)}});
+ lootItems.forEach(it=>{if(!it.m.visible){if((it.t-=k)<=0)it.m.visible=true;return}it.m.rotation.y+=.035*k;it.m.position.y=it.baseY+Math.sin(performance.now()/280)*.12;if(!S.introOn&&S.state=='play'&&!C.inCar&&d2(it.m.position,player.position)<1.65&&Math.abs(player.position.y-(it.y||0))<1.8)collectLoot(it)});
  for(let i=fxList.length-1;i>=0;i--){const m=fxList[i];m.userData.life-=k;m.scale.setScalar(1+(14-m.userData.life)*.35);m.material.opacity=Math.max(0,m.userData.life/14);m.quaternion.copy(cam.quaternion);if(m.userData.life<=0){scene.remove(m);fxList.splice(i,1)}}
  animP(player,k);
+ friends.forEach(fr=>animP(fr.m,k));
  {const G=player.userData.glb;if(S.punchAnim>0){S.punchAnim-=k;const s=Math.sin((1-Math.max(0,S.punchAnim)/18)*Math.PI);if(G){G.holder.position.z=s*.5;G.holder.rotation.x=s*.35}}else if(G){G.holder.position.z=0;G.holder.rotation.x=0}
   if(G)G.mats.forEach(m=>{if(m.emissive)m.emissive.setHex(S.immune>0?0x1f4fff:0)})}
  peds.forEach(p=>animP(p.m,k));guards.forEach(q=>{animP(q.m,k);if(q.dog)stepDog(q,k);
@@ -192,8 +197,8 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
  if(fpp){player.visible=false;const hy=player.position.y+1.62,cx=player.position.x-Math.sin(S.yaw)*.12,cz=player.position.z-Math.cos(S.yaw)*.12;
   cam.position.set(cx,hy,cz);cam.lookAt(cx-Math.sin(S.yaw)*Math.cos(S.pitch),hy-Math.sin(S.pitch),cz-Math.cos(S.yaw)*Math.cos(S.pitch))}
  else{if(!C.inCar)player.visible=true;
-  const tp=C.inCar?car.position:player.position,dd=S.dist*(S.ads&&!C.inCar?.55:1),off=C.inCar||S.hunter?0:S.shoulder*(S.ads?1.1:.9),rx=Math.cos(S.yaw)*off,rz=-Math.sin(S.yaw)*off;
-  const ox=Math.sin(S.yaw)*Math.cos(S.pitch)*dd,oz=Math.cos(S.yaw)*Math.cos(S.pitch)*dd,cf=camClip(tp.x+rx,tp.z+rz,tp.x+rx+ox,tp.z+rz+oz),cy0=(C.inCar?0:player.position.y)+2;let cyy=cy0+Math.sin(S.pitch)*dd*cf;if(S.indoor)cyy=Math.min(cyy,3.25);
+  const tp=C.inCar?(C.veh||car).position:player.position,dd=S.dist*(S.ads&&!C.inCar?.55:1),off=C.inCar||S.hunter?0:S.shoulder*(S.ads?1.1:.9),rx=Math.cos(S.yaw)*off,rz=-Math.sin(S.yaw)*off;
+  const ox=Math.sin(S.yaw)*Math.cos(S.pitch)*dd,oz=Math.cos(S.yaw)*Math.cos(S.pitch)*dd,cf=camClip(tp.x+rx,tp.z+rz,tp.x+rx+ox,tp.z+rz+oz),cy0=(C.inCar?0:player.position.y)+2;let cyy=cy0+Math.sin(S.pitch)*dd*cf;if(S.indoor&&player.position.y<2.5)cyy=Math.min(cyy,3.25);
   const skx=S.shakeT>0?(Math.random()-.5)*.35:0,sky2=S.shakeT>0?(Math.random()-.5)*.25:0;cam.position.set(tp.x+rx+ox*cf+skx,cyy+sky2,tp.z+rz+oz*cf+skx);
   cam.lookAt(tp.x+rx,(C.inCar?1:player.position.y+1.5),tp.z+rz)}}
  if (S.msgT > 0 && --S.msgT == 0) $('msg').style.display = 'none';

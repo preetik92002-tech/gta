@@ -60,13 +60,20 @@ export const S = {
   hunterStart: false,
   kills: 0,
 
-  // Combat & healing
+  // Combat, healing & PUBG-style gear
   healItems: 3,
+  maxHeal: 5,
+  bagLv: 0,
+  outfit: 'Default',
   healT: 0,
   immune: 0,
   atkCD: 0,
   punchAnim: 0,
   shakeT: 0,
+
+  // Character emote state
+  emote: null,
+  emoteT: 0,
 
   // Cafes & food buffs
   menuOpen: false,

@@ -5,7 +5,14 @@
 #msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);padding:10px 16px;border-radius:6px;max-width:55%;text-align:center;display:none}
 #help{position:fixed;top:8px;left:8px;color:#ddd;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:6px;font-size:12px;max-width:340px}
 #topBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:11}
-body.pre #topBar,body.cin #topBar{display:none}
+body.pre #topBar,body.cin #topBar,body.pre #compass,body.cin #compass,body.pre #emoteBar,body.cin #emoteBar{display:none}
+#compass{position:fixed;bottom:12px;left:192px;z-index:10;display:flex;align-items:center;gap:8px;padding:4px 12px;background:rgba(6,24,15,.84);border:1.5px solid rgba(232,191,85,.7);color:#fff1b8;font:bold 12px monospace;letter-spacing:2px;backdrop-filter:blur(6px)}
+#compass small{color:#8ef0b0;font-size:11px}
+#emoteBar{position:fixed;right:12px;bottom:12px;z-index:10;display:flex;gap:6px;padding:6px 8px;background:rgba(6,24,15,.84);border:1.5px solid rgba(232,191,85,.75);backdrop-filter:blur(6px)}
+#emoteBar button{background:rgba(13,58,39,.8);border:1px solid rgba(232,191,85,.5);color:#f2e8c9;font:11px 'Trebuchet MS',sans-serif;padding:5px 8px;cursor:pointer;transition:.15s}
+#emoteBar button b{color:#e8bf55;margin-right:3px}
+#emoteBar button:hover{background:#e8bf55;color:#0b1a14}
+#emoteBar button:hover b{color:#0b1a14}
 .tb-btn{font:bold 12px Impact,Arial,sans-serif;letter-spacing:2px;padding:6px 14px;cursor:pointer;color:var(--gold2);background:linear-gradient(160deg,rgba(6,24,15,.9),rgba(13,58,39,.82));border:2px solid var(--gold);box-shadow:0 3px 10px rgba(0,0,0,.45);transition:.15s;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px))}
 .tb-btn:hover{background:var(--gold);color:var(--ink)}
 #pauseOv{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(3,14,8,.68);z-index:13}

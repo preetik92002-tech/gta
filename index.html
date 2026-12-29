@@ -43,8 +43,16 @@
 <div id="sub"></div><div id="card"><div id="cardT"></div><div id="cardS"></div></div><div id="popWrap"></div><div id="flash"></div><div id="skip">ENTER = skip intro</div>
 <div id="help">Click = mouse look | WASD / Arrows move/drive | Shift run | Space jump/brake<br>E interact / car | P pause | M big map + pins | N music | T time of day | Scroll zoom<br>V first/third person | Right mouse = aim zoom | X swap shoulder<br>F = silent takedown | H = Hunter Assassin stealth mode on/off<br>J or left click = punch | K = slap | L = push | Q = chai-bandage (heal + 4s immunity)<br>E at a cafe counter = order food and drinks<br>Characters: Mixamo models via three.js examples (check licence before publishing)<br>Layout follows the aerial photos supplied. Building names/uses are game assignments, not verified facts.</div>
 <div id="topBar"><button class="tb-btn" id="pauseBtn">&#10074;&#10074; PAUSE</button><button class="tb-btn" id="backBtn">&#8592; BACK</button></div>
+<div id="compass"><span id="compDir">N</span><small id="compDeg">000&deg;</small></div>
 <div id="pauseOv"><h2>PAUSED</h2><button class="btn main" id="resumeBtn">&#9654; RESUME</button><button class="btn" id="pauseBackBtn">&#8592; BACK TO MENU</button></div>
 <div id="hud"><div id="stars"></div><div class="bars2"><span>HP</span><i><b id="hpb"></b></i><span>STA</span><i><b id="stb"></b></i></div><div id="info"></div></div>
+<div id="emoteBar">
+  <button data-em="wave" title="Wave (1)"><b>1</b> Wave</button>
+  <button data-em="clap" title="Clap (2)"><b>2</b> Clap</button>
+  <button data-em="dance" title="Dance (3)"><b>3</b> Dance</button>
+  <button data-em="shake" title="Handshake (4)"><b>4</b> Shake</button>
+  <button data-em="slap" title="Slap (K)"><b>K</b> Slap</button>
+</div>
 <canvas id="mini" width="170" height="170"></canvas>
 <div id="msg"></div><canvas id="bigmap"></canvas><div id="mapHint">Click = drop / remove a pin (max 5, saved for next time)  |  Right click or C = clear pins  |  M or Esc = close map</div><div id="menu"></div><div id="healWrap"><i id="healBar"></i><span>HEALING</span></div><div id="banner"></div>
   <script type="module" src="./src/main.js"></script>

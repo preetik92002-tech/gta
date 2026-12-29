@@ -2,7 +2,8 @@
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { mapRects, d2 } from '../world/campus.js';
-import { player, car, C, file, beacon, guards, peds } from '../characters/entities.js';
+import { player, car, vehicles, C, file, beacon, guards, peds, friends } from '../characters/entities.js';
+import { lootItems } from '../gameplay/gameplay.js';
 import { nearCafe } from './cafes.js';
 
 const mini = $('mini').getContext('2d');
@@ -77,22 +78,32 @@ export function updateHud(nowMs) {
   // Rebuild HUD text at most ~10 Hz and only when the string actually changes
   if (nowMs < hudCache.nextInfoT) return;
   hudCache.nextInfoT = nowMs + 100;
+  const deg = ((Math.round((-S.yaw * 180 / Math.PI)) % 360) + 360) % 360;
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const cDir = $('compDir'), cDeg = $('compDeg');
+  if (cDir) cDir.textContent = dirs[Math.round(deg / 45) % 8];
+  if (cDeg) cDeg.textContent = String(deg).padStart(3, '0') + '°';
+
   const hh = Math.floor(S.gtime), mm = Math.floor((S.gtime % 1) * 60);
   const cf = nearCafe();
+  const nearVeh = !C.inCar && vehicles.find(v => d2(player.position, v.position) < 5);
+  const nearFr = !C.inCar && friends.find(fr => d2(player.position, fr.m.position) < 3.4);
   const nextInfo =
     'HP ' + Math.max(0, S.hp | 0) +
-    ' | Stamina ' + (S.st | 0) +
-    ' | Chai x' + S.healItems + (S.immune > 0 ? ' IMMUNE' : '') +
+    ' | STA ' + (S.st | 0) +
+    ' | Chai ' + S.healItems + '/' + S.maxHeal + (S.immune > 0 ? ' IMMUNE' : '') +
     ' | Rs.' + S.money +
     ' | ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + '<br>' +
-    (C.inCar ? 'Speed ' + Math.abs(C.v * 180 | 0) + ' km/h<br>' : '') +
+    'Outfit: ' + S.outfit + ' | Bag Lv.' + S.bagLv + '<br>' +
+    (C.inCar ? (C.veh && C.veh.userData.name ? C.veh.userData.name + ' · ' : '') + 'Speed ' + Math.abs(C.v * 180 | 0) + ' km/h<br>' : '') +
     (S.hunter
       ? 'HUNTER: sab guards ko F se khatam karo (' + guards.filter(q => q.down == 0).length + ' bache) | Alert ' +
         Math.round(Math.min(1, Math.max(0, ...guards.map(q => q.alert))) * 100) + '%'
       : 'Objective: ' + (S.doc
           ? 'Canteen ke andar hari beam me file do - E'
           : 'Admin Tower ke andar Director office se peeli file uthao - E')) +
-    (!C.inCar && d2(player.position, car.position) < 5 ? '<br>[E] Gaadi me baitho' : '') +
+    (nearVeh ? '<br>[E] ' + (nearVeh.userData.name || 'Gaadi') + ' me baitho' : '') +
+    (nearFr ? '<br>[E] ' + nearFr.name + ' se baat karo' : '') +
     (S.pins.length ? '<br>PIN: ' + Math.round(Math.min(...S.pins.map(p => Math.hypot(p.x - player.position.x, p.z - player.position.z)))) + ' m' : '') +
     (cf ? '<br>[E] Order at ' + cf.name : '') +
     (S.boostT > 0 ? '<br>ENERGY BOOST' : '') +
@@ -121,11 +132,13 @@ export function drawMinimap() {
     mini.arc(85 + (x - px) * scale, 85 + (z - pz) * scale, rad, 0, 7);
     mini.fill();
   };
-  peds.forEach(p => dot(p.m.position.x, p.m.position.z, '#fff', 1.5));
+  peds.forEach(p => dot(p.m.position.x, p.m.position.z, p.role === 'teacher' ? '#f59e0b' : '#fff', p.role === 'teacher' ? 2.2 : 1.5));
+  friends.forEach(fr => dot(fr.m.position.x, fr.m.position.z, '#6ee7b7', 2.5));
   guards.forEach(g => dot(g.m.position.x, g.m.position.z, g.chase ? '#f00' : '#38f'));
+  lootItems.forEach(it => { if (it.m.visible) dot(it.m.position.x, it.m.position.z, it.kind === 'cloth' ? '#d966ff' : it.kind === 'bag' ? '#38bdf8' : '#fbbf24', 2); });
   if (!S.doc) dot(file.position.x, file.position.z, '#ff0', 4);
   else dot(beacon.position.x, beacon.position.z, '#0f6', 5);
-  dot(car.position.x, car.position.z, '#f55', 3);
+  vehicles.forEach(v => dot(v.position.x, v.position.z, v.userData.white ? '#f8fafc' : '#f55', 3.2));
   S.pins.forEach(p => {
     let dx = (p.x - px) * scale, dy = (p.z - pz) * scale;
     const dd = Math.hypot(dx, dy);
