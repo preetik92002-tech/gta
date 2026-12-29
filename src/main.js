@@ -6,9 +6,9 @@ import { scene, cam, r, hemi, sun, sky, sunVec } from './core/scene.js';
 import { sfx } from './audio/audio.js';
 import { initVoice } from './audio/voice.js';
 import { SHOTS, cin, cinFrame, initIntroUI } from './intro/cinematic.js';
-import { inHall, inLight, sway, d2, blocked, LIM, camClip, floorHeightAt } from './world/campus.js';
+import { inHall, inLight, sway, d2, blocked, LIM, camClip, floorHeightAt, stepGate, gateState } from './world/campus.js';
 import { animP, mvp } from './characters/person.js';
-import { player, car, vehicles, C, file, beacon, guards, peds, friends, greetFriend, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
+import { player, car, vehicles, C, file, beacon, guards, peds, arrivingPeds, friends, greetFriend, rpt, stepDog, resolveCharCollisions, alertGuard } from './characters/entities.js';
 import { tintGuard, seated, initModels, getLoadProgress } from './characters/loaders.js';
 import { lamp, knife, pickups, lootItems, collectLoot, fxList, hurt, losBlocked, initGameplay } from './gameplay/gameplay.js';
 import { cup, initCafes } from './ui/cafes.js';
@@ -150,6 +150,14 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
    if(S.keys.Space&&player.position.y<=gy+.04)S.vy=.25;S.vy-=.012*k;player.position.y=Math.max(gy,player.position.y+S.vy*k);if(player.position.y<=gy+.001)S.vy=0;
   }
   peds.forEach(p=>stepPed(p,k,1));
+  arrivingPeds.forEach(ap=>{
+   const p=ap.m.position;
+   if(!gateState.open&&p.z>6.5&&p.z<9.2)return;
+   const tz=ap.wp===0?5:-48,tx=ap.lane+(ap.wp===1?(ap.lane<0?-7.5:7.5):0);
+   const dx=tx-p.x,dz=tz-p.z,dd=Math.hypot(dx,dz);
+   if(dd<1.4){if(ap.wp===0)ap.wp=1;else{p.set(ap.lane+(Math.random()-.5)*1.2,0,16+Math.random()*6);ap.wp=0}}
+   else{const an=Math.atan2(dx,dz);mvp(ap.m,Math.sin(an)*.045*k,Math.cos(an)*.045*k);ap.m.rotation.y=an}
+  });
   if(!C.inCar){resolveCharCollisions();friends.forEach(fr=>{if(d2(fr.m.position,player.position)<4.5)greetFriend(fr,false)})}
   guards.forEach(g=>{const p=g.m.position;if(g.down>0){if(--g.down==0){g.m.rotation.x=0;p.y=0;g.hp=60;if(g.dog)g.dog.visible=true}return}
    const d=d2(p,player.position);
@@ -168,6 +176,7 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
   if(S.wanted>0&&!guards.some(g=>g.chase&&g.down==0&&d2(g.m.position,player.position)<60)){if(--S.wantedT<=0){S.wanted=Math.max(0,S.wanted-.01*k)}}
   if(S.hp<=0){S.state='lose';C.inCar=false;player.visible=true;banner('WASTED','#ff3333');say('Attendance short ho gayi. E = retry',99999)}
  }
+ stepGate(k);
  {const tw=performance.now()/1000;for(const s of sway){s.m.rotation.z=Math.sin(tw*1.1+s.ph)*s.a;s.m.rotation.x=Math.cos(tw*.9+s.ph)*s.a*.7}}
  scene.fog.near=S.hunter?8:90;scene.fog.far=S.hunter?70:520;S.indoor=inHall(player.position.x,player.position.z);if(S.indoor)hemi.intensity*=.45;inLight.intensity=S.indoor?10:0;inLight.position.set(player.position.x,3,player.position.z);lamp.intensity=S.hunter?70:0;lamp.position.set(player.position.x,3.5,player.position.z);knife.visible=S.hunter;cup.visible=S.eatT>0;if(S.eatT>0)cup.position.y=1.0+Math.sin((1-S.eatT/150)*Math.PI)*.55;
  guards.forEach(q=>{q.cone.visible=S.hunter&&q.down==0&&!S.introOn;q.cone.position.set(q.m.position.x,.2,q.m.position.z);q.cone.rotation.y=q.m.rotation.y});
@@ -182,7 +191,7 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
  friends.forEach(fr=>animP(fr.m,k));
  {const G=player.userData.glb;if(S.punchAnim>0){S.punchAnim-=k;const s=Math.sin((1-Math.max(0,S.punchAnim)/18)*Math.PI);if(G){G.holder.position.z=s*.5;G.holder.rotation.x=s*.35}}else if(G){G.holder.position.z=0;G.holder.rotation.x=0}
   if(G)G.mats.forEach(m=>{if(m.emissive)m.emissive.setHex(S.immune>0?0x1f4fff:0)})}
- peds.forEach(p=>animP(p.m,k));guards.forEach(q=>{animP(q.m,k);if(q.dog)stepDog(q,k);
+ peds.forEach(p=>animP(p.m,k));arrivingPeds.forEach(ap=>animP(ap.m,k));guards.forEach(q=>{animP(q.m,k);if(q.dog)stepDog(q,k);
   // guard punch: wind-up, lunge, hit lands at the middle of the swing
   if(q.swing>0){q.swing-=k;const s=Math.sin((1-Math.max(0,q.swing)/18)*Math.PI),G=q.m.userData.glb,L=q.m.userData.limbs;
    if(!q.hitDone&&q.swing<9){q.hitDone=true;if(d2(q.m.position,player.position)<2.5&&!C.inCar&&q.down==0)hurt(8)}

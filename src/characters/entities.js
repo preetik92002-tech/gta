@@ -32,7 +32,20 @@ function makeClubCar(x,z,ry){
  g.position.set(x,0,z);g.rotation.y=ry;g.userData={name:'White Club Car',white:true,home:[x,z,ry]};scene.add(g);return g;
 }
 export const clubCars=[makeClubCar(-12,0,Math.PI),makeClubCar(24,-56,Math.PI/2),makeClubCar(120,-28,-Math.PI/2),makeClubCar(-135,-55,0)];
-export const vehicles=[car,...clubCars];
+
+function makeBus(x,z,ry){
+ const g=new THREE.Group(),ym=new THREE.MeshStandardMaterial({color:0xf4b41a,roughness:.4,metalness:.1}),bm=new THREE.MeshStandardMaterial({color:0x141619,roughness:.6}),gm=new THREE.MeshStandardMaterial({color:0x1f3447,roughness:.15,metalness:.5});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.1,7.8),ym);body.position.y=1.65;g.add(body);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.64,.28,7.84),bm);stripe.position.y=1.25;g.add(stripe);
+ const winSide=new THREE.Mesh(new THREE.BoxGeometry(2.63,.75,6.4),gm);winSide.position.set(0,2.1,-.2);g.add(winSide);
+ const wind=new THREE.Mesh(new THREE.BoxGeometry(2.2,.85,.1),gm);wind.position.set(0,2.05,3.91);g.add(wind);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(2.3,.14,7.2),new THREE.MeshStandardMaterial({color:0xfff6d8,roughness:.5}));roof.position.y=2.75;g.add(roof);
+ [[-1.3,2.3],[1.3,2.3],[-1.3,-2.3],[1.3,-2.3]].forEach(([px,pz])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.42,14),bm);w.rotation.z=Math.PI/2;w.position.set(px,.56,pz);g.add(w)});
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ g.position.set(x,0,z);g.rotation.y=ry;g.userData={name:'Yellow College Bus',bus:true,home:[x,z,ry]};scene.add(g);return g;
+}
+export const buses=[makeBus(-26,12,Math.PI/2),makeBus(-148,-46,0)];
+export const vehicles=[car,...clubCars,...buses];
 export const C={h:Math.PI,v:0,inCar:false,veh:car};car.rotation.y=C.h;
 // ---------- mission ----------
 export const file=new THREE.Mesh(new THREE.BoxGeometry(1,.2,1.4),new THREE.MeshBasicMaterial({color:0xffee00}));file.position.set(0,.98,-113.4);scene.add(file);
@@ -130,6 +143,15 @@ export const peds=[];const cols=[0x3d5a80,0xa23e48,0x5b8a72,0xc9a227,0x6d597a,0x
 export function rpt(){let x,z;do{x=(Math.random()-.5)*300;z=-52+Math.random()*52}while(blocked(x,z,2)||inHall(x,z,3));return[x,z]}
 for(let i=0;i<28;i++){const isTeacher=i<6;const m=person({shirt:isTeacher?0x2b3a4a:cols[i%cols.length],female:Math.random()<.4,long:isTeacher||Math.random()<.3,bag:!isTeacher&&Math.random()<.65,lanyard:true,glasses:isTeacher||Math.random()<.18,vest:isTeacher});const[x,z]=rpt();m.position.set(x,0,z);peds.push({m,tx:x,tz:z,down:0,role:isTeacher?'teacher':'student'})}
 
+// ---------- incoming students walking in through Main Gate into campus ----------
+export const arrivingPeds=[];
+for(let i=0;i<10;i++){
+ const lane=i%2===0?-4.6:4.6;
+ const m=person({shirt:cols[(i+3)%cols.length],female:i%2===1,long:true,bag:true,lanyard:true});
+ const sz=15+i*2.2;
+ m.position.set(lane+(Math.random()-.5)*1.2,0,sz);
+ arrivingPeds.push({m,lane,wp:0,down:0});
+}
 // ---------- cafe friends: hang out at cafes and ask for treats ("chal kuch khila be") ----------
 const FRIEND_LINES=[
  ['Chal kuch khila be! Subah se sirf paani piya hai!','चल कुछ खिला बे! सुबह से सिर्फ पानी पिया है!'],

@@ -4,7 +4,7 @@ import { S } from '../core/state.js';
 import { cam, r } from '../core/scene.js';
 import { AU, auSetVol } from '../audio/audio.js';
 import { cin, clearCinTimers, cancelSpeech, introKey } from '../intro/cinematic.js';
-import { d2 } from '../world/campus.js';
+import { d2, toggleGate, gateState } from '../world/campus.js';
 import { player, car, vehicles, C, file, beacon, guards, friends, greetFriend } from '../characters/entities.js';
 import { setMode, takedown, melee, startHeal } from '../gameplay/gameplay.js';
 import { nearCafe, openMenu, closeMenu, order } from './cafes.js';
@@ -81,6 +81,9 @@ export function interact() {
     if (nearVeh) {
       C.veh = nearVeh; C.h = nearVeh.rotation.y; C.v = 0; C.inCar = true; player.visible = false;
       say((nearVeh.userData.name || 'Gaadi') + ' me baith gaye! W/S chalao, A/D mod, Space brake.', 200);
+    } else if (Math.hypot(player.position.x, player.position.z - 7.5) < 7.5) {
+      const op = toggleGate();
+      say(op ? 'Black Main Gate khul gaya!' : 'Black Main Gate band ho gaya!', 100);
     }
   }
 }
@@ -162,6 +165,10 @@ export function initControls() {
     if (!S.introOn && e.code == 'Digit4') triggerEmote('shake');
     if (!S.introOn && e.code == 'KeyQ') startHeal();
     if (!S.introOn && e.code == 'KeyH') setMode(!S.hunter);
+    if (!S.introOn && e.code == 'KeyG' && Math.hypot(player.position.x, player.position.z - 7.5) < 9) {
+      const op = toggleGate();
+      say(op ? 'Black Main Gate khul gaya!' : 'Black Main Gate band ho gaya!', 100);
+    }
     if (e.code == 'KeyE' && !S.introOn) interact();
   });
   document.querySelectorAll('#emoteBar button').forEach(b => {

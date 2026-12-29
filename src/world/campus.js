@@ -218,7 +218,37 @@ bld('',-101.5,3,177,.8,1.6,{color:0xcfcfc8});bld('',101.5,3,177,.8,1.6,{color:0x
 {const[c,g]=cv(512,200);g.fillStyle='#f3c01c';g.fillRect(0,0,512,200);g.strokeStyle='#1a1a1a';g.lineWidth=8;g.strokeRect(8,8,496,184);g.fillStyle='#1a1a1a';g.font='bold 64px Arial';g.textAlign='center';g.fillText('IIT BHAUTI',256,92);g.font='bold 34px Arial';g.fillText('WELCOME  |  PARODY CAMPUS',256,150);
  const sb=new THREE.Mesh(new THREE.BoxGeometry(5,2,.25),[new THREE.MeshStandardMaterial({color:0x222}),new THREE.MeshStandardMaterial({color:0x222}),new THREE.MeshStandardMaterial({color:0x222}),new THREE.MeshStandardMaterial({color:0x222}),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)})]);sb.position.set(0,1.9,6);sb.castShadow=true;scene.add(sb);
  for(const lx of[-1.8,1.8]){const lg=new THREE.Mesh(new THREE.BoxGeometry(.2,1,.2),new THREE.MeshStandardMaterial({color:0x333333}));lg.position.set(lx,.5,6);scene.add(lg)}
- for(const bx of[-4.2,4.2]){const arm=new THREE.Mesh(new THREE.BoxGeometry(5.5,.12,.12),new THREE.MeshStandardMaterial({color:0xcc2222}));arm.position.set(bx,1.1,9);scene.add(arm)}}// parked cars (decor)
+ for(const bx of[-4.2,4.2]){const arm=new THREE.Mesh(new THREE.BoxGeometry(5.5,.12,.12),new THREE.MeshStandardMaterial({color:0xcc2222}));arm.position.set(bx,1.1,9);scene.add(arm)}}
+// Openable Black Iron Main Gate (two pivoting leaves between IN/OUT booths at z=7.5)
+export const gateState={open:true,ang:Math.PI/2.2};
+const gateBox={x:0,z:7.5,w:15.5,d:.6,rot:0,solid:false};boxes.push(gateBox);
+const gateL=new THREE.Group(),gateR=new THREE.Group();
+gateL.position.set(-7.8,0,7.5);gateR.position.set(7.8,0,7.5);
+{
+ const bm=new THREE.MeshStandardMaterial({color:0x141619,roughness:.45,metalness:.65});
+ const gm=new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.35,metalness:.7});
+ const buildLeaf=(grp,dir)=>{
+  const len=5.3;
+  const top=new THREE.Mesh(new THREE.BoxGeometry(len,.14,.12),bm);top.position.set(dir*len/2,2.2,0);grp.add(top);
+  const bot=new THREE.Mesh(new THREE.BoxGeometry(len,.14,.12),bm);bot.position.set(dir*len/2,.35,0);grp.add(bot);
+  const mid=new THREE.Mesh(new THREE.BoxGeometry(len,.1,.1),gm);mid.position.set(dir*len/2,1.25,0);grp.add(mid);
+  for(let i=0;i<=8;i++){
+   const bar=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.35,6),bm);
+   bar.position.set(dir*(i/8*len),1.3,0);bar.castShadow=true;grp.add(bar);
+   const tip=new THREE.Mesh(new THREE.ConeGeometry(.055,.18,6),gm);
+   tip.position.set(dir*(i/8*len),2.55,0);grp.add(tip);
+  }
+ };
+ buildLeaf(gateL,1);buildLeaf(gateR,-1);
+ scene.add(gateL,gateR);
+}
+export function toggleGate(){gateState.open=!gateState.open;gateBox.solid=!gateState.open;return gateState.open}
+export function stepGate(k){
+ const tgt=gateState.open?Math.PI/2.2:0;
+ gateState.ang+=(tgt-gateState.ang)*Math.min(1,.12*k);
+ gateL.rotation.y=-gateState.ang;gateR.rotation.y=gateState.ang;
+}
+// parked cars (decor)
 [[-175,-62],[-168,-62],[-161,-62],[-154,-62],[-147,-62],[-175,-50],[-168,-50],[-161,-50],[-154,-50]].forEach((p,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(2,1.2,4),new THREE.MeshStandardMaterial({color:[0xffffff,0x2255aa,0xcc2222,0x222222][i%4]}));m.position.set(p[0],.7,p[1]);scene.add(m)});
 // trees: procedural and realistic. Bark texture, curved tapering trunks, real branches, leaf-card canopies (alpha textured, per-cluster colour),
 // palm fronds that arch and droop, correct leaf-shaped shadows, trunk collision, and a gentle wind sway. Each tree is merged into 2 meshes (fast).

@@ -1,7 +1,7 @@
 // Performance-optimized static film grain, cached offscreen minimap, and dirty-checked HUD.
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { mapRects, d2 } from '../world/campus.js';
+import { mapRects, d2, gateState } from '../world/campus.js';
 import { player, car, vehicles, C, file, beacon, guards, peds, friends } from '../characters/entities.js';
 import { lootItems } from '../gameplay/gameplay.js';
 import { nearCafe } from './cafes.js';
@@ -103,6 +103,7 @@ export function updateHud(nowMs) {
           ? 'Canteen ke andar hari beam me file do - E'
           : 'Admin Tower ke andar Director office se peeli file uthao - E')) +
     (nearVeh ? '<br>[E] ' + (nearVeh.userData.name || 'Gaadi') + ' me baitho' : '') +
+    (!C.inCar && !nearVeh && Math.hypot(player.position.x, player.position.z - 7.5) < 7.5 ? '<br>[E / G] ' + (gateState.open ? 'Close' : 'Open') + ' Black Gate' : '') +
     (nearFr ? '<br>[E] ' + nearFr.name + ' se baat karo' : '') +
     (S.pins.length ? '<br>PIN: ' + Math.round(Math.min(...S.pins.map(p => Math.hypot(p.x - player.position.x, p.z - player.position.z)))) + ' m' : '') +
     (cf ? '<br>[E] Order at ' + cf.name : '') +
@@ -138,7 +139,7 @@ export function drawMinimap() {
   lootItems.forEach(it => { if (it.m.visible) dot(it.m.position.x, it.m.position.z, it.kind === 'cloth' ? '#d966ff' : it.kind === 'bag' ? '#38bdf8' : '#fbbf24', 2); });
   if (!S.doc) dot(file.position.x, file.position.z, '#ff0', 4);
   else dot(beacon.position.x, beacon.position.z, '#0f6', 5);
-  vehicles.forEach(v => dot(v.position.x, v.position.z, v.userData.white ? '#f8fafc' : '#f55', 3.2));
+  vehicles.forEach(v => dot(v.position.x, v.position.z, v.userData.bus ? '#facc15' : (v.userData.white ? '#f8fafc' : '#f55'), v.userData.bus ? 4 : 3.2));
   S.pins.forEach(p => {
     let dx = (p.x - px) * scale, dy = (p.z - pz) * scale;
     const dd = Math.hypot(dx, dy);
