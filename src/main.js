@@ -131,12 +131,14 @@ function loop(){requestAnimationFrame(loop);const k=Math.min(clock.getDelta(),.0
  scene.fog.color.copy(nightCol).lerp(fogDay,S.hunter?dayness:Math.max(dayness,.45));r.toneMappingExposure=S.hunter?.5+dayness*.35:.75+lit*.35;
  if(!S.introOn&&S.state=='play'&&!S.menuOpen){
   if(C.inCar){
-   const veh=C.veh||car,maxSp=veh.userData.white?.42:.55;
+   const veh=C.veh||car,maxSp=veh.userData.white?.42:.55,rad=(veh.userData.white||veh.userData.auto)?1.15:1.65;
    const acc=((S.keys.KeyW||S.keys.ArrowUp)?1:0)-((S.keys.KeyS||S.keys.ArrowDown)?1:0);C.v+=acc*.012*k;C.v*=S.keys.Space?.94:.99;C.v=Math.max(-.25,Math.min(maxSp,C.v));
    const steer=(((S.keys.KeyA||S.keys.ArrowLeft)?1:0)-((S.keys.KeyD||S.keys.ArrowRight)?1:0))*.035*Math.min(1,Math.abs(C.v)*3)*Math.sign(C.v||1);C.h+=steer*k;
    const nx=veh.position.x+Math.sin(C.h)*C.v*k,nz=veh.position.z+Math.cos(C.h)*C.v*k;
-   if(blocked(nx,nz,2)){if(Math.abs(C.v)>.2)S.hp-=Math.abs(C.v)*8;C.v*=-.3}else{veh.position.x=Math.max(-LIM,Math.min(LIM,nx));veh.position.z=Math.max(-LIM,Math.min(LIM,nz))}
-   veh.rotation.y=C.h;player.position.set(veh.position.x,0,veh.position.z);
+   if(blocked(nx,nz,rad)&&!blocked(veh.position.x,veh.position.z,rad)){if(Math.abs(C.v)>.2)S.hp-=Math.abs(C.v)*8;C.v*=-.3}else{veh.position.x=Math.max(-LIM,Math.min(LIM,nx));veh.position.z=Math.max(-LIM,Math.min(LIM,nz))}
+   veh.rotation.y=C.h;
+   if(veh.userData.white||veh.userData.auto){player.visible=true;player.position.set(veh.position.x,.35,veh.position.z);player.rotation.y=C.h}
+   else{player.visible=false;player.position.set(veh.position.x,0,veh.position.z)}
    const ty=C.h+Math.PI;const dy=((ty-S.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;S.yaw+=dy*.04*k;
    peds.forEach(p=>{if(p.down==0&&Math.abs(C.v)>.12&&d2(p.m.position,veh.position)<2.2){hit(p);addWanted(1);say('Arre! Bechare ko mat uda, bhai!',120)}});
    guards.forEach(g=>{if(g.down==0&&Math.abs(C.v)>.12&&d2(g.m.position,veh.position)<2.4){hit(g);g.chase=false;addWanted(2)}});

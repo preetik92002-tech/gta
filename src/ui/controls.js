@@ -77,9 +77,11 @@ export function interact() {
     banner('MISSION PASSED', '#ffd700');
     say('+Rs.500! Canteen wale bhaiya ne free chai aur 2 samosa diya. (E = replay)', 99999);
   } else {
-    const nearVeh = vehicles.find(v => d2(player.position, v.position) < 5);
+    let nearVeh = null, bestD = 99;
+    vehicles.forEach(v => { const dd = d2(player.position, v.position); if (dd < (v.userData.bus ? 7.5 : 5.5) && dd < bestD) { bestD = dd; nearVeh = v; } });
     if (nearVeh) {
-      C.veh = nearVeh; C.h = nearVeh.rotation.y; C.v = 0; C.inCar = true; player.visible = false;
+      C.veh = nearVeh; C.h = nearVeh.rotation.y; C.v = 0; C.inCar = true;
+      player.visible = !!(nearVeh.userData.white || nearVeh.userData.auto);
       say((nearVeh.userData.name || 'Gaadi') + ' me baith gaye! W/S chalao, A/D mod, Space brake.', 200);
     } else if (Math.hypot(player.position.x, player.position.z - 7.5) < 7.5) {
       const op = toggleGate();

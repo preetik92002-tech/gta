@@ -87,7 +87,7 @@ function makeClubCar(x,z,ry){
  g.traverse(o=>{if(o.isMesh)o.castShadow=true});
  g.position.set(x,0,z);g.rotation.y=ry;g.userData={name:'White Club Car',white:true,home:[x,z,ry]};scene.add(g);return g;
 }
-export const clubCars=[makeClubCar(-12,0,Math.PI),makeClubCar(24,-56,Math.PI/2),makeClubCar(120,-28,-Math.PI/2),makeClubCar(-135,-55,0)];
+export const clubCars=[makeClubCar(-12.5,-18,Math.PI),makeClubCar(12.5,-32,0),makeClubCar(95,-54,Math.PI/2),makeClubCar(-135,-54,0)];
 
 function makeBus(x,z,ry){
  const g=new THREE.Group(),ym=new THREE.MeshStandardMaterial({color:0xf4b41a,roughness:.4,metalness:.1}),bm=new THREE.MeshStandardMaterial({color:0x141619,roughness:.6}),gm=new THREE.MeshStandardMaterial({color:0x1f3447,roughness:.15,metalness:.5});
