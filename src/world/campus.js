@@ -102,7 +102,7 @@ function hbld(kind,x,z,w,d,h,o={}){
     for(let r=0;r<3;r++)for(let c=0;c<4;c++){const px=rc+(c-1.5)*1.2,pz=rzn+3.4+r*1.1;fb('dark',.5,.08,.5,px,.5,pz);fb('dark',.5,.5,.08,px,.78,pz+.22);fb('metal',.06,.5,.06,px,.25,pz)}}}
   for(let lx=ix0+3;lx<ix1;lx+=7)fb('light',1.6,.05,.45,lx,H-.04,(zp+izs)/2);
   for(let k=-1;k<=1;k+=2)fb('board',2.6,1.1,.05,x+k*(w/2-6),1.7,izs-.03);
-  for(let lx=ix0+2;lx<ix1-2;lx+=11){fb('metal',.5,1.8,.6,lx,.9,izs-.4);fb('metal',.5,1.8,.6,lx+.55,.9,izs-.4)}   // lockers along the corridor wall
+  for(let lx=ix0+2;lx<ix1-2;lx+=11){if(Math.abs(lx-x)<gw/2+1.8)continue;fb('metal',.5,1.8,.6,lx,.9,izs-.4);fb('metal',.5,1.8,.6,lx+.55,.9,izs-.4)}   // lockers along the corridor wall (clear of front entrance)
   fb('screen',.5,1.1,.5,ix0+1,.55,zp+.5);fb('metal',.5,.2,.5,ix0+1,1.2,zp+.5);   // water cooler
   fb('dark',2,.45,.6,ix1-3,.25,zp+.6);fb('dark',2,.45,.6,ix0+5,.25,zp+.6);   // corridor benches
  }
